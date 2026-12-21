@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// Check one plan folder against the rules of the phase-flow record.
+// Usage: node check.mjs <plan folder>
+// Prints failures (must be fixed) and review points (decide: fix or keep deliberately). Exits 1 on any failure.
+import fs from 'node:fs';
+import { readRecord } from './lib.mjs';
+
+const dir = process.argv[2];
+if (!dir || !fs.existsSync(dir)) { console.error('Usage: node check.mjs <plan folder>'); process.exit(2); }
+const { findings: F, plan: P, log } = readRecord(dir);
+const fail = [], review = [];
+const one = (v, set, what) => { if (!set.includes(v)) fail.push(`${what}: "${v}" is not one of ${set.join(', ')}.`); };
+
+// ---------- findings.md ----------
+if (!F) fail.push('findings.md is missing.');
+else {
+  for (const k of ['plan', 'project', 'round', 'status', 'updated']) if (!F.fm[k]) fail.push(`findings.md front matter: "${k}" is empty.`);
+  if (!F.scope.areas.length) fail.push('findings.md: Scope has no areas.');
+  one(F.scope.depth, ['quick', 'standard', 'deep'], 'findings.md Scope depth');
+  if (!F.scope.notReviewed) fail.push('findings.md: "Not reviewed" is empty. Say what was left out, or "nothing".');
+  if (!F.method.checked.length) fail.push('findings.md: Method lists nothing under Checked.');
+  if (!F.method.notRun.length) review.push('findings.md: "Not run" is empty. Confirm that every check was really run.');
+  if (!F.summary) fail.push('findings.md: Summary is empty.');
+  if (F.title.replace(/^Review of [^:]*:\s*/, '').length > 60) review.push('findings.md: the title after the project name is over 60 characters. It is the page heading; shorten it.');
+  const seen = new Set();
+  for (const f of F.findings) {
+    const at = `${f.id}`;
+    if (seen.has(f.id)) fail.push(`${at}: the ID is used twice.`); seen.add(f.id);
+    const idea = f.type === 'proposal', request = f.type === 'request';
+    one(f.type, ['defect', 'improvement', 'proposal', 'request'], `${at} Type`);
+    if (f.id[0] !== (idea ? 'I' : request ? 'R' : 'F')) fail.push(`${at}: proposals use I- IDs, requests use R- IDs, and all other findings use F- IDs.`);
+    if (idea) one(f.value, ['high', 'medium', 'low'], `${at} Value`); else if (request) one(f.priority, ['must', 'should', 'could'], `${at} Priority`); else one(f.severity, ['critical', 'major', 'minor'], `${at} Severity`);
+    one(f.effort, ['S', 'M', 'L'], `${at} Effort`);
+    one(f.evidence, ['confirmed', 'read in code', 'reported'], `${at} Evidence`);
+    one(f.recommendation, ['approve', 'defer', 'reject'], `${at} Recommendation`);
+    one(f.decision, ['pending', 'approved', 'rejected', 'deferred', 'discuss'], `${at} Decision`);
+    one(f.status, ['open', 'planned', 'fixed', 'verified', 'deferred', 'rejected'], `${at} Status`);
+    for (const k of ['title', 'area', 'where', 'origin', 'problem', 'impact', 'fix']) if (!f[k]) fail.push(`${at}: "${k}" is empty.`);
+    if (f.decision !== 'approved' && f.phase) fail.push(`${at}: only an approved item has a phase, and this one is ${f.decision}.`);
+    if (f.evidence !== 'confirmed' && !idea && !request && !/reproduc|confirm|check/i.test(f.fix)) review.push(`${at}: the evidence is "${f.evidence}". Say in the fix that the phase reproduces it first.`);
+  }
+}
+
+// ---------- plan.md ----------
+if (P) {
+  for (const k of ['plan', 'project', 'status', 'branch', 'base', 'remote', 'workdir', 'updated']) if (!P.fm[k]) fail.push(`plan.md front matter: "${k}" is empty.`);
+  if (F && P.fm.plan !== F.fm.plan) fail.push('plan.md and findings.md name different plans.');
+  if (!P.now.text) fail.push('plan.md: the Now section has no text.');
+  if (!P.rules.length) fail.push('plan.md: "Rules for every phase" is empty.');
+  if (!P.facts.some(f => f[0] === 'Quick check' && f[1])) fail.push('plan.md: Repository facts has no "Quick check".');
+  const byId = new Map(P.phases.map(p => [p.id, p]));
+  if (byId.size !== P.phases.length) fail.push('plan.md: a phase ID is used twice.');
+  if (!P.phases.length) fail.push('plan.md: there are no phases.');
+  P.phases.forEach((p, i) => {
+    const at = p.id;
+    if (!/^P\d{2,}$/.test(p.id)) fail.push(`${at}: phase IDs look like P01.`);
+    one(p.kind, ['build', 'test', 'gate', 'publish'], `${at} Kind`);
+    one(p.status, ['not started', 'in progress', 'completed', 'partial', 'blocked', 'waiting for owner'], `${at} Status`);
+    if (!p.goal) fail.push(`${at}: Goal is empty.`);
+    if (!p.doneWhen.length) fail.push(`${at}: "Done when" has no item.`);
+    for (const d of p.depends) {
+      if (!byId.has(d)) fail.push(`${at}: depends on ${d}, which does not exist.`);
+      else if (P.phases.indexOf(byId.get(d)) > i) fail.push(`${at}: depends on ${d}, which comes later in the plan.`);
+    }
+    if (p.kind === 'gate') { if (p.status === 'in progress') fail.push(`${at}: a gate is "waiting for owner", never "in progress".`); return; }
+    if (p.status === 'waiting for owner') fail.push(`${at}: only a gate can be "waiting for owner".`);
+    one(p.model, ['fable', 'opus', 'sonnet', 'haiku'], `${at} Model`);
+    one(p.effort, ['low', 'medium', 'high', 'xhigh', 'max'], `${at} Effort`);
+    if (p.effort === 'max') review.push(`${at}: effort is "max". Keep it only if the owner asked for it.`);
+    if (!p.inScope.length) fail.push(`${at}: "In scope" is empty.`);
+    if (!p.notIn.length) fail.push(`${at}: "Not in this phase" is empty. Name what the session must leave alone.`);
+    if (!/^\/phase-flow run /.test(p.prompt)) fail.push(`${at}: the Prompt block does not hold a /phase-flow run command.`);
+    if (p.status === 'in progress' && (!p.started || !p.baseCommit)) fail.push(`${at}: an in-progress phase records its start date and base commit.`);
+    if (p.status === 'completed') {
+      if (!p.finished) fail.push(`${at}: a completed phase has a finish date.`);
+      if (!p.report) fail.push(`${at}: a completed phase has a report.`);
+      const open = p.doneWhen.filter(d => !d.done).length;
+      if (open) fail.push(`${at}: completed, but ${open} "Done when" item(s) are not ticked. Use "partial" or finish them.`);
+    }
+    if (p.kind === 'build' && p.doneWhen.length && !p.doneWhen.some(d => /quick check/i.test(d.text))) review.push(`${at}: no "Done when" item mentions the quick check.`);
+    if (p.findings.length > 6) review.push(`${at}: covers ${p.findings.length} findings. Consider splitting it.`);
+  });
+  // The shape of the whole plan.
+  const kinds = P.phases.map(p => p.kind);
+  if (kinds.filter(k => k === 'publish').length !== 1) fail.push('plan.md: a plan has exactly one publish phase.');
+  else if (kinds[kinds.length - 1] !== 'publish') fail.push('plan.md: the publish phase is the last phase.');
+  if (kinds.includes('build') && !kinds.includes('test')) fail.push('plan.md: build phases exist but no test phase.');
+  if (P.phases.filter(p => p.status === 'in progress').length > 1) fail.push('plan.md: more than one phase is in progress.');
+  if (P.now.next && !/^none$/i.test(P.now.next) && !byId.has(P.now.next)) fail.push(`plan.md: Now names ${P.now.next} as next, which does not exist.`);
+  // Coverage: every approved item is planned, built in a phase that lists it, and tested later.
+  if (F) {
+    const cov = new Map(P.coverage.map(c => [c.id, c]));
+    for (const f of F.findings.filter(f => f.decision === 'approved')) {
+      const c = cov.get(f.id), ph = byId.get(f.phase);
+      if (!f.phase) { fail.push(`${f.id}: approved but not given a phase.`); continue; }
+      if (!ph) { fail.push(`${f.id}: its phase ${f.phase} does not exist.`); continue; }
+      if (!ph.findings.includes(f.id)) fail.push(`${f.id}: phase ${f.phase} does not list it under Findings.`);
+      if (!c) { fail.push(`${f.id}: approved but missing from the Coverage table.`); continue; }
+      if (c.phase !== f.phase) fail.push(`${f.id}: Coverage says ${c.phase}, the finding says ${f.phase}.`);
+      const t = byId.get(c.testedIn);
+      if (!t || !['test', 'publish'].includes(t.kind)) fail.push(`${f.id}: "Tested in" must name a test or publish phase.`);
+      else if (P.phases.indexOf(t) <= P.phases.indexOf(ph)) fail.push(`${f.id}: it is tested in ${c.testedIn}, which is not after ${f.phase}.`);
+    }
+    for (const c of P.coverage) if (!F.findings.some(f => f.id === c.id && f.decision === 'approved')) fail.push(`Coverage lists ${c.id}, which is not an approved item.`);
+    const pending = F.findings.filter(f => f.decision === 'pending' || f.decision === 'discuss').map(f => f.id);
+    if (pending.length) review.push(`Not decided yet: ${pending.join(', ')}. The plan covers approved items only.`);
+  }
+  for (const k of P.checks) one(k.decision, ['pending', 'approved', 'change'], `${k.id} Decision`);
+  const openChecks = P.checks.filter(k => k.decision !== 'approved').map(k => k.id);
+  if (openChecks.length && P.fm.status === 'published') fail.push(`The plan is published while owner checks are still open: ${openChecks.join(', ')}.`);
+  for (const q of P.questions) if (!q.recommendation) fail.push(`${q.id}: a question to the owner carries a recommendation.`);
+}
+
+// ---------- log.md ----------
+if (!log.length) review.push('log.md has no dated line.');
+const untimed = log.filter(l => !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(l.when)).length;
+if (untimed) review.push(`log.md: ${untimed} line(s) have a date but no time. Write "YYYY-MM-DD HH:MM"; the page needs it for elapsed time and the quiet-phase warning.`);
+
+// ---------- Result ----------
+if (fail.length) { console.log(`FAIL (${fail.length})`); fail.forEach(f => console.log('  - ' + f)); }
+if (review.length) { console.log(`REVIEW (${review.length})`); review.forEach(r => console.log('  - ' + r)); }
+if (!fail.length) console.log(`PASS: ${F ? F.findings.length : 0} findings, ${P ? P.phases.length : 0} phases${P ? '' : ' (no plan yet)'}.`);
+process.exit(fail.length ? 1 : 0);

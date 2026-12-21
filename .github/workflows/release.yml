@@ -1,0 +1,50 @@
+# Runs when a version tag such as v1.0 is pushed.
+# It builds phase-flow.skill from the tagged files and publishes it as a GitHub release,
+# so people who do not use Git can download one file.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # A release is never published from files that fail the self-test.
+      - name: Run the self-test
+        run: node tests/selftest.mjs
+
+      # The tag and the version written in SKILL.md must agree, or the release would mislabel the skill.
+      - name: Confirm the tag matches the skill version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          skill="$(sed -n 's/.*This skill is version \([0-9.]*\).*/\1/p' SKILL.md)"
+          if [ "$tag" != "$skill" ]; then
+            echo "Tag is $tag but SKILL.md says $skill. Fix one of them and tag again."
+            exit 1
+          fi
+          echo "VERSION=$tag" >> "$GITHUB_ENV"
+
+      # The package holds one folder named phase-flow, which is the layout the install steps expect.
+      # Files marked export-ignore in .gitattributes are left out.
+      - name: Build the package
+        run: git archive --format=zip --prefix=phase-flow/ -o phase-flow.skill HEAD
+
+      # The release notes are the matching line of the change history.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep "^- ${VERSION} · " CHANGELOG.md | sed 's/^- //' > notes.md
+          [ -s notes.md ] || echo "phase-flow ${VERSION}" > notes.md
+          gh release create "$GITHUB_REF_NAME" phase-flow.skill update-phase-flow.ps1 \
+            --title "phase-flow ${VERSION}" --notes-file notes.md

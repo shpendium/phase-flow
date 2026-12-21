@@ -1,0 +1,193 @@
+# phase-flow
+
+[![Check](https://github.com/shpendium/phase-flow/actions/workflows/check.yml/badge.svg)](https://github.com/shpendium/phase-flow/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A skill for [Claude Code](https://claude.com/claude-code) that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside your project, and shows progress on a tracker page.
+
+You direct the work. The skill finds or writes up the items, you approve or reject each one, it plans the approved items as phases, each phase runs in a fresh session, and nothing goes live without your yes.
+
+![The tracker page, shown with the sample data that ships with the skill](docs/tracker.png)
+
+## Contents
+
+- [What you get](#what-you-get)
+- [How the work flows](#how-the-work-flows)
+- [What you need](#what-you-need)
+- [Install](#install)
+- [Update](#update)
+- [First use](#first-use)
+- [Commands](#commands)
+- [What the skill adds to your project](#what-the-skill-adds-to-your-project)
+- [What is in this repository](#what-is-in-this-repository)
+- [Changing the skill](#changing-the-skill)
+- [License](#license)
+
+## What you get
+
+- **A review you can act on.** Findings with a severity, the evidence, and a recommendation, written for the person who decides and not only for the person who builds.
+- **A plan cut into phases.** Each phase has a scope, a done-when list, a model and effort level, an expected time, and a way to undo it.
+- **A record in your repository.** Three markdown files hold the findings, the plan, and the log. They are the truth; everything else is built from them.
+- **A tracker page.** It shows where the plan stands, what is waiting for you, and the exact line to start the next session. You answer on the page and the next session reads your answers.
+- **Testing where it belongs.** Tests are planned as their own phases after the work they cover, with one full run before the release, in place of a full run after every phase.
+- **A release that waits for you.** The last phase states what will go live and how to undo it, and then asks.
+
+## How the work flows
+
+1. **Start.** Type `/phase-flow` in the project. It says where things stand and asks what you want to do.
+2. **Review or request.** A review reads the project in the scope you choose. A request takes the features you bring and writes each one up. Neither changes a product file.
+3. **Decide.** On the tracker page, choose Approve, Defer, Reject, or Discuss for each item.
+4. **Plan.** Approved items become phases.
+5. **Run.** Each phase runs in a fresh conversation, by hand or automatically.
+6. **Check.** Every change a visitor can see becomes a card on the page for you to confirm.
+7. **Release.** The last phase tests everything once and waits for your yes.
+
+The full description is in the [guide](docs/guide.md).
+
+## What you need
+
+- **Claude Code**, in a terminal or in the VS Code extension.
+- **Node 18 or later**, for the two scripts that check the record and build the page.
+- **A project folder.** Git is recommended; the skill also works without it.
+
+## Install
+
+The skill lives in the `.claude/skills/phase-flow` folder inside your user folder. Once it is there, it is available in every project on that computer.
+
+### With Git
+
+This is the simplest way, and it makes updating one command.
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/shpendium/phase-flow "$HOME\.claude\skills\phase-flow"
+```
+
+**macOS or Linux:**
+
+```bash
+git clone https://github.com/shpendium/phase-flow ~/.claude/skills/phase-flow
+```
+
+If the folder already exists from an earlier install, delete it first.
+
+### Without Git
+
+1. Open the [latest release](https://github.com/shpendium/phase-flow/releases/latest) and download `phase-flow.skill` and `update-phase-flow.ps1` into your Downloads folder.
+2. **Windows:** open PowerShell and run
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File "$HOME\Downloads\update-phase-flow.ps1"
+   ```
+
+3. **macOS or Linux:** open a terminal and run
+
+   ```bash
+   mkdir -p ~/.claude/skills && unzip -o ~/Downloads/phase-flow.skill -d ~/.claude/skills/
+   ```
+
+### Confirm it loaded
+
+Restart Claude Code, open a new conversation, and type `/skills`. The list must include `phase-flow`.
+
+In VS Code, press Ctrl+Shift+P, choose "Developer: Reload Window", and then open a new conversation. A conversation that was open before the install does not see the skill.
+
+## Update
+
+**With Git:**
+
+```bash
+git -C ~/.claude/skills/phase-flow pull
+```
+
+On Windows PowerShell, use `git -C "$HOME\.claude\skills\phase-flow" pull`.
+
+**Without Git:** download the new `phase-flow.skill` from the latest release and repeat the install step. The script replaces the old version and prints the version it installed.
+
+Update between plans and not in the middle of one, so that every phase of a plan runs on the same version. The version is written near the end of `SKILL.md`, and the changes of each version are in [CHANGELOG.md](CHANGELOG.md).
+
+## First use
+
+Open your project in Claude Code and type:
+
+```
+/phase-flow
+```
+
+It asks what you want to do. For a first run, choose a review. It asks which areas to look at, how deep to go, and what matters most in this round, each with a recommendation. Reply `ok` to accept them all, or by number to change one, for example `2: no`.
+
+When the review ends you get a link to the tracker page. Decide on each item there, then start a new conversation and type `/phase-flow plan`.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/phase-flow` | Says where things stand and asks what you want to do next |
+| `/phase-flow review` | Asks for the scope, reads the project, and writes findings |
+| `/phase-flow request` | Takes features or changes you bring and writes each one up for your decision |
+| `/phase-flow plan [plan]` | Copies your decisions into the record and writes the phases |
+| `/phase-flow run [plan] [phase]` | Runs or resumes one phase, then stops |
+| `/phase-flow auto [plan]` | Runs phases one after another, as far as you allow for that run |
+| `/phase-flow sync [plan]` | Copies your answers from the page into the record, and nothing else |
+| `/phase-flow status [plan]` | Reports where the plan stands and brings the page up to date |
+| `/phase-flow publish [plan]` | Runs the last phase: full test, release with your yes, and live check |
+
+## What the skill adds to your project
+
+| Path | What it is | Committed? |
+| --- | --- | --- |
+| `docs/plans/<date>-<name>/findings.md` | The findings, ideas, and requests, with your decisions | Yes |
+| `docs/plans/<date>-<name>/plan.md` | The phases, the coverage table, and the decisions | Yes |
+| `docs/plans/<date>-<name>/log.md` | What each session did, with times | Yes |
+| `docs/plans/.tools/` | A copy of the scripts, for a session where the skill did not load | Yes |
+| `.phase-flow/` | The built tracker page. It is deleted after each publish | No, it is added to `.gitignore` |
+
+Two cautions:
+
+- **A plan folder holds the findings of a real review, which can include security problems.** If your project's repository is public, decide whether the plan folder belongs in it before you commit.
+- **The tracker page is private until you share it.** Check what it shows before you do.
+
+## What is in this repository
+
+| Path | What it holds |
+| --- | --- |
+| `SKILL.md` | The entry file Claude Code reads: the modes, the steps, and the standing rules |
+| `references/` | The detailed instructions for each mode, read only when that mode runs |
+| `assets/templates/` | The empty record files |
+| `assets/example/` | A complete worked record. The data is invented and is marked as a sample |
+| `assets/page/index.html` | The tracker page template |
+| `scripts/` | `check.mjs` validates a record, `build.mjs` builds the page, and `lib.mjs` reads the markdown |
+| `evals/` | Twelve written test cases that describe what the skill must do in a given situation |
+| `tests/selftest.mjs` | The automated self-test described below |
+| `docs/guide.md` | The full guide for day-to-day use |
+| `update-phase-flow.ps1` | The Windows installer for the release file |
+
+## Changing the skill
+
+The guide lists [which file to edit for which change](docs/guide.md#what-to-change-and-where). After any change, run the self-test from the repository folder:
+
+```bash
+node tests/selftest.mjs
+```
+
+It confirms that the example record passes the checker, that the checker still rejects broken records, that the page builds, and that the version is the same in every file. The same test runs on GitHub for every push and pull request, on Linux and on Windows.
+
+To publish a new version:
+
+1. Raise the version in `SKILL.md`, in the `skill:` line of the four record files under `assets/`, and add a line to `CHANGELOG.md`. The self-test fails if they differ.
+2. Commit and push to `main`.
+3. Tag the commit and push the tag:
+
+   ```bash
+   git tag v1.1
+   git push origin v1.1
+   ```
+
+The tag starts a workflow that builds `phase-flow.skill` and publishes it as a release.
+
+Problems and ideas are welcome as [issues](https://github.com/shpendium/phase-flow/issues).
+
+## License
+
+[MIT](LICENSE). You may use, change, and share the skill, provided the license text stays with it.

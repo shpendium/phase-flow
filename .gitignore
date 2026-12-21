@@ -1,0 +1,11 @@
+# Output of scripts/build.mjs. It is rebuilt on demand and never committed.
+.phase-flow/
+assets/.tools/
+
+# Packages built for a release.
+*.skill
+
+# Editor and system files.
+.DS_Store
+Thumbs.db
+.vscode/

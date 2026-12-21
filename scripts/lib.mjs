@@ -1,0 +1,201 @@
+// Shared reading of the plan record: findings.md, plan.md, and log.md.
+// build.mjs turns the result into the page data; check.mjs validates it.
+// No dependencies, so it runs on any machine that has Node 18 or later.
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Read a text file with Unix line endings, or null when it does not exist.
+export function read(file) {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+}
+
+// Split a file into its front matter (key: value lines between --- markers) and its body.
+// HTML comments are dropped: in the templates they hold guidance for sessions, not content.
+export function split(text) {
+  const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
+  const fm = {};
+  if (m) for (const line of m[1].split('\n')) {
+    const i = line.indexOf(':');
+    if (i > 0) fm[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  const body = (m ? text.slice(m[0].length) : text).replace(/<!--[\s\S]*?-->/g, '');
+  return { fm, body };
+}
+
+// Cut a body into sections at headings of one level, ignoring headings inside code fences.
+export function sections(body, level) {
+  const mark = '#'.repeat(level) + ' ';
+  const out = [];
+  let cur = null, fenced = false;
+  for (const line of body.split('\n')) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (!fenced && line.startsWith(mark)) { cur = { title: line.slice(mark.length).trim(), lines: [] }; out.push(cur); }
+    else if (cur) cur.lines.push(line);
+  }
+  return out.map(s => ({ title: s.title, text: s.lines.join('\n') }));
+}
+export const section = (list, title) => (list.find(s => s.title.toLowerCase() === title.toLowerCase()) || { text: '' }).text;
+
+// Read "- Key: value" bullets into an object with lower-case keys.
+// A key with no value followed by indented bullets becomes a list (used by the phase report).
+export function fields(text) {
+  const out = {};
+  let listKey = null;
+  for (const line of text.split('\n')) {
+    const top = line.match(/^- ([A-Za-z][A-Za-z -]*?):\s*(.*)$/);
+    const sub = line.match(/^\s{2,}- (.*)$/);
+    if (top) { const k = top[1].toLowerCase(); out[k] = top[2].trim(); listKey = top[2].trim() ? null : k; }
+    else if (sub && listKey) { if (!Array.isArray(out[listKey])) out[listKey] = []; out[listKey].push(sub[1].trim()); }
+    else if (line.trim() && !sub) listKey = null;
+  }
+  return out;
+}
+
+// Top-level bullets as { text, done }. "done" is set for checkbox items and null otherwise.
+export function bullets(text) {
+  return text.split('\n').map(l => l.match(/^(?:-|\d+\.) (?:\[( |x|X)\] )?(.*)$/)).filter(Boolean)
+    .map(m => ({ text: m[2].trim(), done: m[1] == null ? null : m[1].toLowerCase() === 'x' }));
+}
+
+// The first run of plain text in a section: not a bullet, heading, table row, or code.
+export function paragraph(text) {
+  const keep = [];
+  let fenced = false;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('```')) { fenced = !fenced; continue; }
+    if (fenced || /^(-|\d+\.|#|\||\*\*)/.test(line.trim())) { if (keep.length) break; continue; }
+    if (line.trim()) keep.push(line.trim()); else if (keep.length) break;
+  }
+  return keep.join(' ');
+}
+
+// "**Label.** text" paragraphs as an object keyed by the lower-case label.
+export function labelled(text) {
+  const out = {};
+  for (const block of text.split(/\n\s*\n/)) {
+    const m = block.trim().match(/^\*\*([^*]+?)\.?\*\*\s*([\s\S]*)$/);
+    if (m) out[m[1].toLowerCase()] = m[2].replace(/\s*\n\s*/g, ' ').trim();
+  }
+  return out;
+}
+
+// "**Label.** text" paragraphs in their written order, as [label, text] pairs. The page shows them as written,
+// so findings, ideas, and requests can each carry their own set of paragraphs.
+export function labelledList(text) {
+  const out = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const m = block.trim().match(/^\*\*([^*]+?)\.?\*\*\s*([\s\S]*)$/);
+    if (m) out.push([m[1], m[2].replace(/\s*\n\s*/g, ' ').trim()]);
+  }
+  return out;
+}
+
+// A list field such as "F-001, F-004" or "none" as an array.
+export const ids = v => (!v || /^none$/i.test(v) ? [] : v.split(',').map(s => s.trim()).filter(Boolean));
+const code = text => { const m = text.match(/```[a-z]*\n([\s\S]*?)```/); return m ? m[1].trim() : ''; };
+const parts = s => s.split(' · ').map(p => p.trim());
+
+// ---------- findings.md ----------
+export function parseFindings(file) {
+  const raw = read(file);
+  if (raw == null) return null;
+  const { fm, body } = split(raw);
+  const top = sections(body, 2);
+  const method = sections(section(top, 'Method'), 3);
+  const scope = fields(section(top, 'Scope'));
+  const findings = [];
+  // Later rounds add "## Round N" sections; findings are read from every section that holds them.
+  for (const sec of top) for (const f of sections(sec.text, 3)) {
+    const head = f.title.match(/^([FIR]-\d+)\s*·\s*(.*)$/);
+    if (!head) continue;
+    const k = fields(f.text), p = labelled(f.text);
+    findings.push({
+      id: head[1], title: head[2], type: k.type || '', area: k.area || '',
+      severity: k.severity || '', value: k.value || '', priority: k.priority || '', paras: labelledList(f.text), effort: k.effort || '', evidence: k.evidence || '',
+      where: (k.where || '').replace(/`/g, ''), recommendation: k.recommendation || '',
+      decision: k.decision || '', decisionNote: k['decision note'] || '', phase: k.phase || '',
+      status: k.status || '', origin: k.origin || '', mockup: /^none$/i.test(k['mock-up'] || '') ? '' : (k['mock-up'] || ''),
+      problem: p.problem || p.idea || p.request || '', impact: p.impact || p.value || p['must have'] || '', fix: p.fix || p.approach || ''
+    });
+  }
+  return {
+    fm, title: (body.match(/^# (.*)$/m) || [])[1] || '',
+    scope: { areas: ids(scope.areas), coverage: scope.coverage || '', depth: scope.depth || '', notReviewed: scope['not reviewed'] || '' },
+    method: { checked: bullets(section(method, 'Checked')).map(b => b.text), notRun: bullets(section(method, 'Not run')).map(b => b.text) },
+    summary: paragraph(section(top, 'Summary')), findings,
+    keep: bullets(section(top, 'Keep as is')).map(b => b.text), baseline: bullets(section(top, 'Baseline')).map(b => b.text)
+  };
+}
+
+// ---------- plan.md ----------
+export function parsePlan(file) {
+  const raw = read(file);
+  if (raw == null) return null;
+  const { fm, body } = split(raw);
+  const top = sections(body, 2);
+  const nowText = section(top, 'Now'), nowF = fields(nowText);
+  const phases = sections(section(top, 'Phases'), 3).map(ph => {
+    const head = ph.title.match(/^(P\d+)\s*·\s*(.*)$/) || [null, ph.title, ''];
+    const firstSub = ph.text.search(/^#### /m);
+    const k = fields(firstSub < 0 ? ph.text : ph.text.slice(0, firstSub));
+    const sub = sections(ph.text, 4);
+    const model = (k.model || '').match(/^([a-z0-9[\]]+)\s*(?:\((.*)\))?/i) || [];
+    const rep = fields(section(sub, 'Report'));
+    const arr = v => (Array.isArray(v) ? v : v ? [v] : []);
+    const hasReport = Object.values(rep).some(v => (Array.isArray(v) ? v.length : v));
+    return {
+      id: head[1], title: head[2], kind: k.kind || '', status: k.status || '',
+      model: /^none$/i.test(model[1] || '') ? '' : (model[1] || ''), resolved: model[2] || '', effort: /^none$/i.test(k.effort || '') ? '' : (k.effort || ''),
+      depends: ids(k['depends on']), findings: ids(k.findings), baseCommit: k['base commit'] || '',
+      started: k.started || '', finished: k.finished || '', commits: ids(k.commits), expected: k.expected || '', undo: k.undo || '',
+      goal: paragraph(section(sub, 'Goal')),
+      inScope: bullets(section(sub, 'In scope')).map(b => b.text), notIn: bullets(section(sub, 'Not in this phase')).map(b => b.text),
+      doneWhen: bullets(section(sub, 'Done when')).map(b => ({ text: b.text, done: !!b.done })),
+      prompt: code(section(sub, 'Prompt')),
+      report: hasReport ? { changed: arr(rep['what changed']), numbers: arr(rep.numbers), checks: arr(rep.checks), forYou: arr(rep['for you']), details: arr(rep.details), next: arr(rep.next).join(' ') } : null
+    };
+  });
+  const coverageText = section(top, 'Coverage');
+  const coverage = coverageText.split('\n').filter(l => /^\|\s*[FI]-\d+/.test(l)).map(l => {
+    const c = l.split('|').slice(1, -1).map(s => s.trim());
+    return { id: c[0], title: c[1], phase: c[2], testedIn: c[3], status: c[4] };
+  });
+  const cf = fields(coverageText.split('\n').filter(l => /^(Deferred|Rejected):/.test(l)).map(l => '- ' + l).join('\n'));
+  return {
+    fm, title: (body.match(/^# (.*)$/m) || [])[1] || '',
+    now: { text: paragraph(nowText), next: nowF.next || '', waiting: /^none$/i.test(nowF['waiting for owner'] || '') ? '' : (nowF['waiting for owner'] || '') },
+    facts: Object.entries(fields(section(top, 'Repository facts'))).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]),
+    rules: bullets(section(top, 'Rules for every phase')).map(b => b.text),
+    phases, coverage, deferred: ids(cf.deferred), rejected: ids(cf.rejected),
+    decisions: bullets(section(top, 'Decisions')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', text: p[2] || '', by: p.slice(3).join(' · ') }; }),
+    questions: bullets(section(top, 'Questions for the owner')).map(b => {
+      const p = parts(b.text); const rec = p.find(x => /^Recommendation:/.test(x)) || ''; const ans = p.find(x => /^Answer:/.test(x)) || '';
+      return { id: p[0], phase: p[1] || '', text: p[2] || '', recommendation: rec.replace(/^Recommendation:\s*/, ''), answer: ans.replace(/^Answer:\s*/, '') };
+    }),
+    // Owner checks: visible changes the owner should look at before release, written by the phase that made them.
+    checks: sections(section(top, 'Owner checks'), 3).map(c => {
+      const h = c.title.match(/^(K-\d+)\s*·\s*(P\d+)\s*·\s*(.*)$/) || [null, c.title, '', ''];
+      const k = fields(c.text);
+      return { id: h[1], phase: h[2], title: h[3], where: k.where || '', before: k.before || '', after: k.after || '', lookFor: k['look for'] || '', decision: k.decision || 'pending', note: k.note || '' };
+    }),
+    // Free messages the owner wrote on the page, and what a session did with each.
+    messages: bullets(section(top, 'Owner messages')).map(b => { const p = parts(b.text); const h = p.find(x => /^Handled:/.test(x)) || ''; return { id: p[0], date: p[1] || '', text: p[2] || '', handled: h.replace(/^Handled:\s*/, '') }; }),
+    tasks: bullets(section(top, 'Owner tasks')).map(b => { const p = parts(b.text); const before = p.find(x => /^Needed before:/.test(x)) || ''; return { id: p[0], text: p[1] || '', before: before.replace(/^Needed before:\s*/, ''), done: !!b.done }; }),
+    changes: bullets(section(top, 'Plan changes')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', by: p[2] || '', text: p[3] || '', status: p[4] || '' }; }),
+    handChecks: bullets(section(top, 'By-hand checks after release')).map(b => { const p = parts(b.text); return { id: p[0], text: p.slice(1).join(' · '), done: !!b.done }; })
+  };
+}
+
+// ---------- log.md ----------
+export function parseLog(file) {
+  const raw = read(file);
+  if (raw == null) return [];
+  return bullets(split(raw).body).map(b => { const p = parts(b.text); return { when: p[0], phase: p[1] || '', kind: p[2] || '', text: p.slice(3).join(' · ') }; }).filter(l => /^\d{4}-\d{2}-\d{2}/.test(l.when));
+}
+
+// Read a whole plan folder. plan.md may be absent while the work is still at the review stage.
+export function readRecord(dir) {
+  return {
+    dir, findings: parseFindings(path.join(dir, 'findings.md')), plan: parsePlan(path.join(dir, 'plan.md')), log: parseLog(path.join(dir, 'log.md'))
+  };
+}

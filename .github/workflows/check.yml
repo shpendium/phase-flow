@@ -1,0 +1,29 @@
+# Runs on every push to main and on every pull request.
+# It confirms the example still passes, the checker still rejects broken records,
+# the tracker page still builds, and the version is the same in every file.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    # Both systems are tested because the skill is used on Windows as well as macOS and Linux,
+    # and file paths and line endings differ between them.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run the self-test
+        run: node tests/selftest.mjs
