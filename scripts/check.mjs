@@ -9,12 +9,14 @@ const dir = process.argv[2];
 if (!dir || !fs.existsSync(dir)) { console.error('Usage: node check.mjs <plan folder>'); process.exit(2); }
 const { findings: F, plan: P, log } = readRecord(dir);
 const fail = [], review = [];
+const ITEM_STATUS = ['open', 'planned', 'fixed', 'verified', 'deferred', 'rejected'];
 const one = (v, set, what) => { if (!set.includes(v)) fail.push(`${what}: "${v}" is not one of ${set.join(', ')}.`); };
 
 // ---------- findings.md ----------
 if (!F) fail.push('findings.md is missing.');
 else {
   for (const k of ['plan', 'project', 'round', 'status', 'updated']) if (!F.fm[k]) fail.push(`findings.md front matter: "${k}" is empty.`);
+  if (F.fm.status) one(F.fm.status, ['review', 'awaiting decisions', 'planned', 'closed'], 'findings.md status');
   if (!F.scope.areas.length) fail.push('findings.md: Scope has no areas.');
   one(F.scope.depth, ['quick', 'standard', 'deep'], 'findings.md Scope depth');
   if (!F.scope.notReviewed) fail.push('findings.md: "Not reviewed" is empty. Say what was left out, or "nothing".');
@@ -34,7 +36,7 @@ else {
     one(f.evidence, ['confirmed', 'read in code', 'reported'], `${at} Evidence`);
     one(f.recommendation, ['approve', 'defer', 'reject'], `${at} Recommendation`);
     one(f.decision, ['pending', 'approved', 'rejected', 'deferred', 'discuss'], `${at} Decision`);
-    one(f.status, ['open', 'planned', 'fixed', 'verified', 'deferred', 'rejected'], `${at} Status`);
+    one(f.status, ITEM_STATUS, `${at} Status`);
     for (const k of ['title', 'area', 'where', 'origin', 'problem', 'impact', 'fix']) if (!f[k]) fail.push(`${at}: "${k}" is empty.`);
     if (f.decision !== 'approved' && f.phase) fail.push(`${at}: only an approved item has a phase, and this one is ${f.decision}.`);
     if (f.evidence !== 'confirmed' && !idea && !request && !/reproduc|confirm|check/i.test(f.fix)) review.push(`${at}: the evidence is "${f.evidence}". Say in the fix that the phase reproduces it first.`);
@@ -44,6 +46,7 @@ else {
 // ---------- plan.md ----------
 if (P) {
   for (const k of ['plan', 'project', 'status', 'branch', 'base', 'remote', 'workdir', 'updated']) if (!P.fm[k]) fail.push(`plan.md front matter: "${k}" is empty.`);
+  if (P.fm.status) one(P.fm.status, ['planned', 'in progress', 'blocked', 'ready to publish', 'published'], 'plan.md status');
   if (F && P.fm.plan !== F.fm.plan) fail.push('plan.md and findings.md name different plans.');
   if (!P.now.text) fail.push('plan.md: the Now section has no text.');
   if (!P.rules.length) fail.push('plan.md: "Rules for every phase" is empty.');
@@ -87,6 +90,7 @@ if (P) {
   if (kinds.includes('build') && !kinds.includes('test')) fail.push('plan.md: build phases exist but no test phase.');
   if (P.phases.filter(p => p.status === 'in progress').length > 1) fail.push('plan.md: more than one phase is in progress.');
   if (P.now.next && !/^none$/i.test(P.now.next) && !byId.has(P.now.next)) fail.push(`plan.md: Now names ${P.now.next} as next, which does not exist.`);
+  for (const c of P.coverage) one(c.status, ITEM_STATUS, `Coverage ${c.id} Status`);
   // Coverage: every approved item is planned, built in a phase that lists it, and tested later.
   if (F) {
     const cov = new Map(P.coverage.map(c => [c.id, c]));

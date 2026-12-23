@@ -8,7 +8,7 @@ base: main
 remote: yes
 workdir: C:/Users/example/sites/shpendium.com
 artifact: not published
-skill: phase-flow 1.0
+skill: phase-flow 1.0.1
 sample: yes
 updated: 2026-12-18
 ---
@@ -20,7 +20,7 @@ updated: 2026-12-18
 Phases 1 and 2 are completed and pushed. Phase 3 is testing them now. Phase 5 cannot start until you choose the Work page design at the gate.
 
 - Next: P03
-- Waiting for owner: Choose the Work page timeline design (gate P04), and decide on 4 findings.
+- Waiting for owner: Choose the Work page timeline design (gate P04), and decide on 5 items.
 
 ## Repository facts
 

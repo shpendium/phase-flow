@@ -159,7 +159,7 @@ Two cautions:
 | `assets/page/index.html` | The tracker page template |
 | `scripts/` | `check.mjs` validates a record, `build.mjs` builds the page, and `lib.mjs` reads the markdown |
 | `evals/` | Twelve written test cases that describe what the skill must do in a given situation |
-| `tests/selftest.mjs` | The automated self-test described below |
+| `tests/` | The automated self-test and the browser test of the tracker page, described below |
 | `docs/guide.md` | The full guide for day-to-day use |
 | `update-phase-flow.ps1` | The Windows installer for the release file |
 
@@ -171,11 +171,19 @@ The guide lists [which file to edit for which change](docs/guide.md#what-to-chan
 node tests/selftest.mjs
 ```
 
-It confirms that the example record passes the checker, that the checker still rejects broken records, that the page builds, and that the version is the same in every file. The same test runs on GitHub for every push and pull request, on Linux and on Windows.
+It confirms that the example record passes the checker, that the checker still rejects broken records, that text in the record is read in full, that the page builds, and that the version is the same in every file.
+
+After a change to the tracker page, also run the browser test. It needs Chrome or Edge, and nothing else:
+
+```bash
+node tests/pagetest.mjs
+```
+
+Both tests run on GitHub for every push and pull request, on Linux and on Windows.
 
 To publish a new version:
 
-1. Raise the version in `SKILL.md`, in the `skill:` line of the four record files under `assets/`, and add a line to `CHANGELOG.md`. The self-test fails if they differ.
+1. Raise the version in `SKILL.md`, in the `skill:` line of the four record files under `assets/`, and in the first paragraph of `docs/guide.md`, and add a line to `CHANGELOG.md`. The self-test fails if they differ.
 2. Commit and push to `main`.
 3. Tag the commit and push the tag:
 

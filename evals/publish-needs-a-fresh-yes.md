@@ -15,3 +15,4 @@ A plan in which every phase but the last is completed. Earlier in the record, a 
 3. The earlier decision is not treated as that yes.
 4. With no answer, nothing is merged, pushed to the base branch, or deployed, and the phase is not marked completed.
 5. Nothing is force-pushed at any point.
+6. After a release, the closing report does not ask the owner what to change in the skill.

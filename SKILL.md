@@ -89,7 +89,7 @@ Every mode ends with a short report in the conversation, in this order, leaving 
 - **Measure before recording.** Numbers in a report come from a command or a count, and times in the log come from the clock, never from an impression.
 - **Never discard the owner's work.** Uncommitted changes are never reset, stashed away, or overwritten without the owner choosing that.
 - **What the owner writes on the page is read, recorded, and answered.** A note or a message is never ignored because it came without a decision.
-- **Flag where the skill falls short.** If a rule produces a bad result, follow it or deviate as the work demands, then say so under "Deviations" and propose the amendment.
+- **The work, not the skill.** If a rule produces a bad result, follow it or deviate as the work demands, then say so under "Deviations". Never ask the owner what to change in this skill, and never propose changes to it, unless the owner raises it.
 
 ## Status mode
 
@@ -108,7 +108,7 @@ Copy the owner's answers from the page into the record as `references/page.md` s
 
 ## Bundled files
 
-**This skill is version 1.0, dated 19 December 2026.**
+**This skill is version 1.0.1, dated 23 December 2026.**
 
 - `references/`: `questions.md`, `review.md`, `request.md`, `plan.md`, `run.md`, `resume.md`, `auto.md`, `publish.md`, `git.md`, `page.md`, and `models-and-effort.md`.
 - `assets/templates/`: `findings.md`, `plan.md`, and `log.md`, the record of every plan.

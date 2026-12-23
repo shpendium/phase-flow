@@ -30,7 +30,6 @@ The closing record is written after the release, so it is a commit the base bran
 1. Set `status: published` in `plan.md` and `status: closed` in `findings.md`. Rewrite "Now" as a closing summary: what was delivered, what was deferred, and what was left for a later round.
 2. End the phase as `references/run.md` says, so the page shows the final state.
 3. Offer the cleanup from `references/git.md`: remove the separate working folder and delete the merged branch. Do it only on the owner's yes.
-4. Ask one last question: "What should change in the phase-flow skill after this plan?" Write the answer as the last line of `log.md`, so the skill can be improved from it.
 
 ## If the owner says no to the release
 

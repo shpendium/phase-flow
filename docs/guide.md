@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · Shpend Mustafa
 
-phase-flow is a skill for Claude Code that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside the project, and shows progress on a tracker page. This guide describes version 1.0.
+phase-flow is a skill for Claude Code that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside the project, and shows progress on a tracker page. This guide describes version 1.0.1.
 
 ## 1. At a glance
 
@@ -143,7 +143,7 @@ Most problems have one fix: open a new conversation, run `/phase-flow status`, a
 | The page is behind the files | A session could not update the page | Run `/phase-flow status` |
 | A session did work outside its phase | The rule “only this phase” was ignored | Tell it to undo that work and write a finding instead |
 
-When a session ignores a rule, the fix belongs in the skill, not in a longer prompt. Write down what happened in one sentence. The release phase asks what should change in the skill, and that sentence is the answer.
+When a session ignores a rule, the fix belongs in the skill, not in a longer prompt. Section 9 lists which file to edit.
 
 ## 8. Why it works
 
@@ -183,7 +183,7 @@ The skill is public at `https://github.com/shpendium/phase-flow` and contains no
 | The look of the tracker page | `assets/page/index.html` |
 | A field in the record | The template, `scripts/lib.mjs`, and `scripts/check.mjs`, together |
 
-After any change, run `node tests/selftest.mjs` in the repository folder. It must still pass. Then raise the version in `SKILL.md` and in the `skill:` line of the record files under `assets/`, and add a line to `CHANGELOG.md`.
+After any change, run `node tests/selftest.mjs` in the repository folder. It must still pass. Then raise the version in `SKILL.md`, in the `skill:` line of the record files under `assets/`, and at the top of this guide, and add a line to `CHANGELOG.md`.
 
 ### What not to share by accident
 

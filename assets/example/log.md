@@ -5,7 +5,7 @@ plan: 2026-12-18-shpendium-com-review
 # Log
 
 - 2026-12-18 14:02 · review · start · Review started. Scope: 7 areas, whole site, standard depth.
-- 2026-12-18 14:40 · review · done · 13 items written: 10 findings and 3 ideas.
+- 2026-12-18 14:40 · review · done · 12 items written: 9 findings and 3 ideas.
 - 2026-12-18 15:05 · owner · decision · 8 items decided on the page; 1 marked discuss.
 - 2026-12-18 15:20 · plan · done · Plan written: 8 phases, 2 of them tests, 1 gate.
 - 2026-12-18 15:31 · P01 · start · Phase 1 started on sonnet, medium. Base commit 2f90c11.

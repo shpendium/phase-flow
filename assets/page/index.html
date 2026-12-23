@@ -101,7 +101,7 @@ section{display:flex;flex-direction:column;gap:16px}
 .pill.warn{background:var(--warn-s);color:var(--warn)} .pill.bad{background:var(--bad-s);color:var(--bad)}
 .pill.acc{background:var(--acc-s);color:var(--acc)}
 .chip{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;white-space:nowrap;color:var(--ink);background:var(--surface);text-decoration:none}
-.chip.k{font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em;font-size:11.5px}
+.chip.kind{font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em;font-size:11.5px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 
 /* Buttons and fields */
@@ -144,6 +144,8 @@ details.f>summary::-webkit-details-marker{display:none}
 .fbody dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .fbody dd{margin:0;overflow-wrap:anywhere}
 .fbody p b{font-weight:700}
+/* Line breaks inside an item's text or an owner's message are kept as written. */
+.fbody p,#m-list p{white-space:pre-line}
 .dec{background:var(--sunk);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
 .dec .choices{display:flex;flex-wrap:wrap;gap:6px}
 .dec .choices button{font:600 14px/1 var(--f-body);min-height:38px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
@@ -365,15 +367,28 @@ function levelOf(f) { return f.severity || f.value || f.priority || ''; }
 /* ---------- Saving the owner's answers ---------- */
 // Answers live in the page database so a session can read them. Where this view has no database,
 // they stay in this browser and the "Copy my decisions" button carries them to a session.
+var NOT_SAVED = 'Could not save. Only the owner of this page can save answers.';
+var stored = {};       // what the database is known to hold, to fall back to when a save fails
+var early = {};        // answers given before the database connected; they are sent once it has
 function saveAnswer(id, patch) {
   var next = Object.assign({}, answers[id] || {}, patch, { updated: new Date().toISOString().slice(0, 10) });
   answers[id] = next;
   if (db) {
-    return db.doc('owner/' + id).set(next).then(function () { return 'Saved on this page.'; }, function () { return 'Could not save. Only the owner of this page can save answers.'; });
+    return db.doc('owner/' + id).set(next).then(function () { stored[id] = next; return 'Saved on this page.'; }, function () {
+      // Show what is really saved, never an answer that was refused.
+      if (answers[id] === next) { if (stored[id]) answers[id] = stored[id]; else delete answers[id]; }
+      return NOT_SAVED;
+    });
   }
+  early[id] = Object.assign({}, early[id] || {}, patch);
   try { localStorage.setItem('pf-answers:' + D.meta.plan, JSON.stringify(answers)); } catch (e) {}
   return Promise.resolve('Kept in this browser only. Use "Copy my decisions" to hand it to a session.');
 }
+// Add the note to an answer only when the owner has typed one that is not saved yet.
+// Without this, choosing a button would replace a saved note with whatever the field happens to show.
+function withDraft(id, patch) { if (S.notes[id] != null) patch.note = S.notes[id].trim(); return patch; }
+// After a save: forget the draft that was sent, but keep it when the save failed or the owner has typed on.
+function settle(id, msg, sent) { if (msg === NOT_SAVED) return false; if (S.notes[id] === sent) delete S.notes[id]; return true; }
 
 /* ---------- What to copy for a phase ---------- */
 // Three things, in the order they are used: the line that starts Claude Code on the right model and effort,
@@ -396,20 +411,38 @@ function watchNote(id, field) {
   function save() {
     clearTimeout(noteTimers[id]);
     if (S.notes[id] == null) return;
-    var text = field.value.trim();
-    saveAnswer(id, { note: text }).then(function (m) { delete S.notes[id]; mark.textContent = text ? 'Note saved.' : 'Note cleared.'; renderNeeds(); });
+    var sent = S.notes[id], text = sent.trim();
+    saveAnswer(id, { note: text }).then(function (m) {
+      if (!settle(id, m, sent)) mark.textContent = 'Note not saved. Only the owner of this page can save answers.';
+      else if (S.notes[id] == null) mark.textContent = !db ? m : text ? 'Note saved.' : 'Note cleared.';
+      renderNeeds();
+    });
   }
   field.addEventListener('input', function () { S.notes[id] = field.value; mark.textContent = 'Saving…'; clearTimeout(noteTimers[id]); noteTimers[id] = setTimeout(save, 1200); });
   field.addEventListener('blur', save);
   return mark;
 }
+// Fill the note fields from the saved answers. A field holding a draft is left alone, and so is one that
+// already shows the note, so the cursor never moves while the owner is typing.
+function paintNotes() {
+  function put(id, recorded) {
+    var n = $('note-' + id); if (!n || S.notes[id] != null) return;
+    var want = (answers[id] && answers[id].note) || recorded || '';
+    if (n.value.trim() !== want.trim()) n.value = want;
+  }
+  D.findings.forEach(function (f) { put(f.id); });
+  (D.checks || []).forEach(function (k) { put(k.id); });
+  D.questions.forEach(function (q) { put(q.id, q.answer); });
+}
 // How many of the owner's answers on this page are not in the record yet.
 function unsynced() {
   var n = 0;
-  function noteNew(a, recorded) { return a && a.note && String(recorded || '').indexOf(a.note) === -1; }
+  // The record may wrap a note differently, so only the words are compared.
+  function words(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+  function noteNew(a, recorded) { return a && a.note && words(recorded).indexOf(words(a.note)) === -1; }
   D.findings.forEach(function (f) { var a = answers[f.id]; if (a && ((a.answer && a.answer !== f.decision) || noteNew(a, f.decisionNote))) n++; });
   (D.checks || []).forEach(function (k) { var a = answers[k.id]; if (a && ((a.answer && a.answer !== k.decision) || noteNew(a, k.note))) n++; });
-  D.questions.forEach(function (q) { var a = answers[q.id]; if (a && a.note && a.note !== q.answer) n++; });
+  D.questions.forEach(function (q) { var a = answers[q.id]; if (a && a.note && words(a.note) !== words(q.answer)) n++; });
   D.tasks.forEach(function (t) { var a = answers[t.id]; if (a && a.done != null && a.done !== t.done) n++; });
   var handled = {}; (D.messages || []).forEach(function (m) { handled[m.id] = 1; });
   Object.keys(answers).forEach(function (id) { if (id.slice(0, 2) === 'M-' && answers[id].note && !handled[id]) n++; });
@@ -513,7 +546,7 @@ function renderPhases() {
       el('span', { class: 'pid', text: p.id }),
       el('h3', { text: p.title }),
       el('div', { class: 'row' }, [
-        el('span', { class: 'chip k', text: p.kind }),
+        el('span', { class: 'chip kind', text: p.kind }),
         !gate && el('span', { class: 'chip', text: p.model + ' · ' + p.effort }),
         timing(p).took ? el('span', { class: 'chip', text: (timing(p).running ? 'Running ' : 'Took ') + span(timing(p).took) }) : null,
         timing(p).stale ? el('span', { class: 'pill bad', text: 'no update for ' + span(timing(p).quiet) }) : null,
@@ -546,7 +579,8 @@ function decisionBlock(f) {
   var saved = watchNote(f.id, note);
   var choices = el('div', { class: 'choices', role: 'group', 'aria-label': 'Decision for ' + f.id }, CHOICES.map(function (c) {
     return el('button', { type: 'button', 'data-v': c[0], 'aria-pressed': 'false', text: c[1], onclick: function () {
-      saveAnswer(f.id, { answer: c[0], note: note.value.trim() }).then(function (msg) { delete S.notes[f.id]; paintDecision(f); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(f.id + ': ' + c[0] + '. ' + msg); });
+      var sent = S.notes[f.id];
+      saveAnswer(f.id, withDraft(f.id, { answer: c[0] })).then(function (msg) { var ok = settle(f.id, msg, sent); paintDecision(f); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(ok ? f.id + ': ' + c[0] + '. ' + msg : msg); });
     } });
   }));
   return el('div', { class: 'dec', id: 'dec-' + f.id }, [
@@ -617,8 +651,13 @@ function wireFilters() {
     var map = { approve: 'approved', defer: 'deferred', reject: 'rejected' };
     var todo = D.findings.filter(function (f) { return decisionOf(f) === 'pending' && map[f.recommendation]; });
     if (!todo.length) { toast('Nothing is pending.'); return; }
-    Promise.all(todo.map(function (f) { return saveAnswer(f.id, { answer: map[f.recommendation], note: 'As recommended' }); })).then(function (msgs) {
-      todo.forEach(paintDecision); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(todo.length + ' decided as recommended. ' + msgs[0]);
+    Promise.all(todo.map(function (f) {
+      var sent = S.notes[f.id], patch = withDraft(f.id, { answer: map[f.recommendation] });
+      // A note the owner already wrote is kept; the standard one fills an empty place only.
+      if (!patch.note && !(answers[f.id] && answers[f.id].note)) patch.note = 'As recommended';
+      return saveAnswer(f.id, patch).then(function (m) { settle(f.id, m, sent); return m; });
+    })).then(function (msgs) {
+      todo.forEach(paintDecision); paintNotes(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(msgs.indexOf(NOT_SAVED) > -1 ? NOT_SAVED : todo.length + ' decided as recommended. ' + msgs[0]);
     });
   });
   // The fallback route to a session: a plain list it can read when it cannot read this page's saved answers.
@@ -665,7 +704,8 @@ function renderChecks() {
     function choose(v) {
       // A change request without a note cannot be acted on, so ask for the note first.
       if (v === 'change' && !note.value.trim()) { note.focus(); toast('Say what should change, then choose "Change it" again.'); return; }
-      saveAnswer(k.id, { answer: v, note: note.value.trim() }).then(function (m) { delete S.notes[k.id]; paintChecks(); renderNeeds(); toast(k.id + ': ' + (v === 'approved' ? 'looks right' : 'change requested') + '. ' + m); });
+      var sent = S.notes[k.id];
+      saveAnswer(k.id, withDraft(k.id, { answer: v })).then(function (m) { var ok = settle(k.id, m, sent); paintChecks(); renderNeeds(); toast(ok ? k.id + ': ' + (v === 'approved' ? 'looks right' : 'change requested') + '. ' + m : m); });
     }
     var text = k.before && !/^none$/i.test(k.before);
     return el('article', { class: 'k', id: k.id }, [
@@ -683,7 +723,10 @@ function renderChecks() {
   }));
   $('k-all').onclick = function () {
     var todo = list.filter(function (k) { return checkOf(k) === 'pending'; });
-    Promise.all(todo.map(function (k) { return saveAnswer(k.id, { answer: 'approved', note: '' }); })).then(function (m) { paintChecks(); renderNeeds(); toast(todo.length + ' marked as right. ' + (m[0] || '')); });
+    Promise.all(todo.map(function (k) {
+      var sent = S.notes[k.id];
+      return saveAnswer(k.id, withDraft(k.id, { answer: 'approved' })).then(function (m) { settle(k.id, m, sent); return m; });
+    })).then(function (m) { paintChecks(); renderNeeds(); toast(m.indexOf(NOT_SAVED) > -1 ? NOT_SAVED : todo.length + ' marked as right. ' + (m[0] || '')); });
   };
   paintChecks();
 }
@@ -699,15 +742,22 @@ function renderOwner() {
       el('p', { class: 'small mut' }, [el('b', { text: 'Recommendation: ' }), q.recommendation]),
       ta, qsaved,
       el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'btn ghost', text: 'Save answer', onclick: function () { saveAnswer(q.id, { note: ta.value.trim() }).then(function (m) { delete S.notes[q.id]; renderNeeds(); toast(m); }); } }),
-        el('button', { type: 'button', class: 'btn ghost', text: 'Use the recommendation', onclick: function () { ta.value = q.recommendation; saveAnswer(q.id, { note: q.recommendation }).then(function (m) { renderNeeds(); toast(m); }); } })
+        el('button', { type: 'button', class: 'btn ghost', text: 'Save answer', onclick: function () {
+          var sent = S.notes[q.id];
+          if (sent == null) { toast(ta.value.trim() ? 'This answer is already saved.' : 'Write an answer first.'); return; }
+          saveAnswer(q.id, { note: sent.trim() }).then(function (m) { settle(q.id, m, sent); renderNeeds(); toast(m); });
+        } }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Use the recommendation', onclick: function () {
+          var sent = S.notes[q.id] = ta.value = q.recommendation;
+          saveAnswer(q.id, { note: sent }).then(function (m) { settle(q.id, m, sent); renderNeeds(); toast(m); });
+        } })
       ])
     ]);
   }) : [el('li', { class: 'empty', text: 'No open question.' })]);
   fill($('t-list'), D.tasks.length ? D.tasks.map(function (t) {
     var box = el('input', { type: 'checkbox', id: 'chk-' + t.id });
     box.checked = answers[t.id] ? !!answers[t.id].done : t.done;
-    box.addEventListener('change', function () { saveAnswer(t.id, { done: box.checked }).then(function (m) { renderNeeds(); toast(m); }); });
+    box.addEventListener('change', function () { saveAnswer(t.id, { done: box.checked }).then(function (m) { if (m === NOT_SAVED) box.checked = answers[t.id] ? !!answers[t.id].done : t.done; renderNeeds(); toast(m); }); });
     return el('li', {}, el('label', { class: 'check' }, [box, el('span', {}, [el('span', { class: 'pid', text: t.id + ' ' }), t.text, el('span', { class: 'small mut', text: ' Needed before ' + t.before + '.' })])]));
   }) : [el('li', { class: 'empty', text: 'No task for you.' })]);
   listInto($('h-list'), D.handChecks.map(function (h) { return h.text; }), 'The publish phase fills this in.');
@@ -726,7 +776,10 @@ function wireMessages() {
   box.addEventListener('input', function () { S.notes['msg-new'] = box.value; });
   $('msg-save').addEventListener('click', function () {
     var text = box.value.trim(); if (!text) { box.focus(); toast('Write the message first.'); return; }
-    saveAnswer('M-' + Date.now(), { note: text }).then(function (m) { box.value = ''; delete S.notes['msg-new']; renderMessages(); renderNeeds(); toast('Message saved. ' + m); });
+    saveAnswer('M-' + Date.now(), { note: text }).then(function (m) {
+      if (m === NOT_SAVED) { toast(m); return; } // the message stays in the box
+      box.value = ''; delete S.notes['msg-new']; renderMessages(); renderNeeds(); toast('Message saved. ' + m);
+    });
   });
 }
 function renderDecisions() {
@@ -766,14 +819,27 @@ function start(saved) {
 // Connect to the page database when this view has one, and keep the saved answers in step.
 function connect() {
   var use = window.claude && window.claude.use; if (!use) return;
+  function repaint() {
+    D.findings.forEach(paintDecision); paintNotes(); paintChecks(); renderMessages(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop();
+    D.tasks.forEach(function (t) { var b = $('chk-' + t.id); if (b && answers[t.id] && document.activeElement !== b) b.checked = !!answers[t.id].done; });
+  }
   window.claude.use('db').then(function (handle) {
-    if (!handle) return; db = handle;
-    db.collection('owner').onSnapshot(function (snap) {
-      if (snap.metadata && snap.metadata.fromCache && !snap.docs.length) return;
+    if (!handle) return;
+    handle.collection('owner').onSnapshot(function (snap) {
+      var cached = !!(snap.metadata && snap.metadata.fromCache);
+      if (cached && (db || !snap.docs.length)) return;
       var fresh = {}; snap.docs.forEach(function (d) { fresh[d.id] = Object.assign({}, d.data() || {}); });
       answers = fresh;
-      D.findings.forEach(paintDecision); paintChecks(); renderMessages(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop();
-      D.tasks.forEach(function (t) { var b = $('chk-' + t.id); if (b && answers[t.id] && document.activeElement !== b) b.checked = !!answers[t.id].done; });
+      if (cached) Object.keys(early).forEach(function (id) { answers[id] = Object.assign({}, answers[id] || {}, early[id]); });
+      else {
+        // Saving starts only now, when the stored answers are known: a save replaces the whole document,
+        // so one made earlier would erase a note that had not arrived yet.
+        stored = Object.assign({}, fresh); db = handle;
+        var waiting = early; early = {};
+        var sends = Object.keys(waiting).map(function (id) { return saveAnswer(id, waiting[id]); });
+        if (sends.length) Promise.all(sends).then(function (m) { repaint(); if (m.indexOf(NOT_SAVED) > -1) toast(NOT_SAVED); });
+      }
+      repaint();
     }, function () {});
   });
 }

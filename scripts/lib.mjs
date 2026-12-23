@@ -38,23 +38,39 @@ export const section = (list, title) => (list.find(s => s.title.toLowerCase() ==
 
 // Read "- Key: value" bullets into an object with lower-case keys.
 // A key with no value followed by indented bullets becomes a list (used by the phase report).
+// Any other indented line continues the value above it, so a wrapped or multi-line note is never cut short.
 export function fields(text) {
   const out = {};
-  let listKey = null;
+  let key = null;
   for (const line of text.split('\n')) {
     const top = line.match(/^- ([A-Za-z][A-Za-z -]*?):\s*(.*)$/);
     const sub = line.match(/^\s{2,}- (.*)$/);
-    if (top) { const k = top[1].toLowerCase(); out[k] = top[2].trim(); listKey = top[2].trim() ? null : k; }
-    else if (sub && listKey) { if (!Array.isArray(out[listKey])) out[listKey] = []; out[listKey].push(sub[1].trim()); }
-    else if (line.trim() && !sub) listKey = null;
+    if (top) { key = top[1].toLowerCase(); out[key] = top[2].trim(); }
+    else if (key && sub && (Array.isArray(out[key]) || !out[key])) { if (!Array.isArray(out[key])) out[key] = []; out[key].push(sub[1].trim()); }
+    else if (key && /^\s{2,}\S/.test(line)) {
+      if (Array.isArray(out[key])) out[key][out[key].length - 1] += ' ' + line.trim();
+      else out[key] = (out[key] + ' ' + line.trim()).trim();
+    }
+    else if (line.trim()) key = null;
   }
   return out;
 }
 
 // Top-level bullets as { text, done }. "done" is set for checkbox items and null otherwise.
-export function bullets(text) {
-  return text.split('\n').map(l => l.match(/^(?:-|\d+\.) (?:\[( |x|X)\] )?(.*)$/)).filter(Boolean)
-    .map(m => ({ text: m[2].trim(), done: m[1] == null ? null : m[1].toLowerCase() === 'x' }));
+// An indented line, or a line straight below a bullet, continues that bullet. "join" is what goes between the
+// lines: a space for wrapped text, a line break where the owner's own lines are kept.
+export function bullets(text, join = ' ') {
+  const out = [];
+  let open = false, gap = false;
+  for (const line of text.split('\n')) {
+    const m = line.match(/^(?:-|\d+\.) (?:\[( |x|X)\] )?(.*)$/);
+    if (m) { out.push({ text: m[2].trim(), done: m[1] == null ? null : m[1].toLowerCase() === 'x' }); open = true; }
+    else if (!line.trim()) { gap = true; continue; }
+    else if (open && (/^\s{2,}/.test(line) || (!gap && !/^(#|\||```)/.test(line)))) out[out.length - 1].text += join + line.trim();
+    else open = false;
+    gap = false;
+  }
+  return out;
 }
 
 // The first run of plain text in a section: not a bullet, heading, table row, or code.
@@ -69,31 +85,31 @@ export function paragraph(text) {
   return keep.join(' ');
 }
 
-// "**Label.** text" paragraphs as an object keyed by the lower-case label.
-export function labelled(text) {
-  const out = {};
+// "**Label.** text" paragraphs in their written order, as [label, text] pairs. The page shows them as written,
+// so findings, ideas, and requests can each carry their own set of paragraphs.
+// A paragraph with no label belongs to the label above it. Wrapped lines are joined; list lines keep their breaks.
+export function labelledList(text) {
+  const out = [];
+  const flow = s => s.replace(/[ \t]*\n(?![ \t]*(?:[-*]|\d+\.) )[ \t]*/g, ' ').trim();
   for (const block of text.split(/\n\s*\n/)) {
     const m = block.trim().match(/^\*\*([^*]+?)\.?\*\*\s*([\s\S]*)$/);
-    if (m) out[m[1].toLowerCase()] = m[2].replace(/\s*\n\s*/g, ' ').trim();
+    if (m) out.push([m[1], flow(m[2])]);
+    else if (out.length && block.trim()) { const last = out[out.length - 1]; last[1] = (last[1] + '\n\n' + flow(block)).trim(); }
   }
   return out;
 }
 
-// "**Label.** text" paragraphs in their written order, as [label, text] pairs. The page shows them as written,
-// so findings, ideas, and requests can each carry their own set of paragraphs.
-export function labelledList(text) {
-  const out = [];
-  for (const block of text.split(/\n\s*\n/)) {
-    const m = block.trim().match(/^\*\*([^*]+?)\.?\*\*\s*([\s\S]*)$/);
-    if (m) out.push([m[1], m[2].replace(/\s*\n\s*/g, ' ').trim()]);
-  }
-  return out;
-}
+// The same paragraphs as an object keyed by the lower-case label.
+export const labelled = text => Object.fromEntries(labelledList(text).map(([label, value]) => [label.toLowerCase(), value]));
 
 // A list field such as "F-001, F-004" or "none" as an array.
 export const ids = v => (!v || /^none$/i.test(v) ? [] : v.split(',').map(s => s.trim()).filter(Boolean));
 const code = text => { const m = text.match(/```[a-z]*\n([\s\S]*?)```/); return m ? m[1].trim() : ''; };
 const parts = s => s.split(' · ').map(p => p.trim());
+// Free text may itself contain " · ", so it is read up to the label that follows it, not up to the next separator.
+const labelAt = (p, label, from) => { for (let i = p.length - 1; i >= from; i--) if (p[i].startsWith(label + ':')) return i; return -1; };
+const joined = (p, from, to) => p.slice(from, to < 0 ? undefined : to).join(' · ');
+const valueOf = (p, at, to) => (at < 0 ? '' : joined(p, at, to).replace(/^[^:]*:\s*/, ''));
 
 // ---------- findings.md ----------
 export function parseFindings(file) {
@@ -156,7 +172,7 @@ export function parsePlan(file) {
     };
   });
   const coverageText = section(top, 'Coverage');
-  const coverage = coverageText.split('\n').filter(l => /^\|\s*[FI]-\d+/.test(l)).map(l => {
+  const coverage = coverageText.split('\n').filter(l => /^\|\s*[FIR]-\d+/.test(l)).map(l => {
     const c = l.split('|').slice(1, -1).map(s => s.trim());
     return { id: c[0], title: c[1], phase: c[2], testedIn: c[3], status: c[4] };
   });
@@ -169,8 +185,8 @@ export function parsePlan(file) {
     phases, coverage, deferred: ids(cf.deferred), rejected: ids(cf.rejected),
     decisions: bullets(section(top, 'Decisions')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', text: p[2] || '', by: p.slice(3).join(' · ') }; }),
     questions: bullets(section(top, 'Questions for the owner')).map(b => {
-      const p = parts(b.text); const rec = p.find(x => /^Recommendation:/.test(x)) || ''; const ans = p.find(x => /^Answer:/.test(x)) || '';
-      return { id: p[0], phase: p[1] || '', text: p[2] || '', recommendation: rec.replace(/^Recommendation:\s*/, ''), answer: ans.replace(/^Answer:\s*/, '') };
+      const p = parts(b.text), ans = labelAt(p, 'Answer', 2), rec = labelAt(p, 'Recommendation', 2);
+      return { id: p[0], phase: p[1] || '', text: joined(p, 2, rec < 0 ? ans : rec), recommendation: valueOf(p, rec, ans), answer: valueOf(p, ans, -1) };
     }),
     // Owner checks: visible changes the owner should look at before release, written by the phase that made them.
     checks: sections(section(top, 'Owner checks'), 3).map(c => {
@@ -179,9 +195,9 @@ export function parsePlan(file) {
       return { id: h[1], phase: h[2], title: h[3], where: k.where || '', before: k.before || '', after: k.after || '', lookFor: k['look for'] || '', decision: k.decision || 'pending', note: k.note || '' };
     }),
     // Free messages the owner wrote on the page, and what a session did with each.
-    messages: bullets(section(top, 'Owner messages')).map(b => { const p = parts(b.text); const h = p.find(x => /^Handled:/.test(x)) || ''; return { id: p[0], date: p[1] || '', text: p[2] || '', handled: h.replace(/^Handled:\s*/, '') }; }),
-    tasks: bullets(section(top, 'Owner tasks')).map(b => { const p = parts(b.text); const before = p.find(x => /^Needed before:/.test(x)) || ''; return { id: p[0], text: p[1] || '', before: before.replace(/^Needed before:\s*/, ''), done: !!b.done }; }),
-    changes: bullets(section(top, 'Plan changes')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', by: p[2] || '', text: p[3] || '', status: p[4] || '' }; }),
+    messages: bullets(section(top, 'Owner messages'), '\n').map(b => { const p = parts(b.text), h = labelAt(p, 'Handled', 2); return { id: p[0], date: p[1] || '', text: joined(p, 2, h), handled: valueOf(p, h, -1) }; }),
+    tasks: bullets(section(top, 'Owner tasks')).map(b => { const p = parts(b.text), n = labelAt(p, 'Needed before', 1); return { id: p[0], text: joined(p, 1, n), before: valueOf(p, n, -1), done: !!b.done }; }),
+    changes: bullets(section(top, 'Plan changes')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', by: p[2] || '', text: p.length > 4 ? p.slice(3, -1).join(' · ') : p[3] || '', status: p.length > 4 ? p[p.length - 1] : '' }; }),
     handChecks: bullets(section(top, 'By-hand checks after release')).map(b => { const p = parts(b.text); return { id: p[0], text: p.slice(1).join(' · '), done: !!b.done }; })
   };
 }

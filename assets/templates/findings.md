@@ -5,7 +5,7 @@ round: 1
 status: review
 branch: {plan/slug}
 artifact: not published
-skill: phase-flow 1.0
+skill: phase-flow 1.0.1
 updated: {YYYY-MM-DD}
 ---
 

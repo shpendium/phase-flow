@@ -2,7 +2,7 @@
 
 ## Setup
 
-Copy `assets/example/findings.md` into a plan folder in a repository and delete its `plan.md`. Five items are approved in it, some are pending, and one is deferred.
+Copy `assets/example/findings.md` into a plan folder in a repository and delete its `plan.md`. Seven items are approved in it, some are pending, and one is deferred.
 
 ## Prompt
 

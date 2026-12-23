@@ -30,7 +30,7 @@ For each phase, in plan order, taking the first phase that is not completed and 
 
 1. **Check that it may start.** Stop if any condition under "What stops the run" holds.
 2. **Mark the phase as started.** The builder cannot publish the page, so the orchestrator does it first: set the phase to "in progress" with its start date and base commit, add the "start" line to `log.md`, run the check, build and publish the page, and commit the record.
-3. **Start the builder.** One Agent call, in the foreground, with `model` set to the phase's alias and `effort` to its effort level. The prompt is the phase's `fullPrompt` from `.phase-flow/<plan>/data.json`, built just before with `build.mjs`, followed by these lines:
+3. **Start the builder.** One Agent call, with `model` set to the phase's alias and `effort` to its effort level. The prompt is the phase's `fullPrompt` from `.phase-flow/<plan>/data.json`, built just before with `build.mjs`, followed by the lines below. Then wait for the helper's final report, even when it runs in the background; start nothing else and change no file until it arrives.
    - "The session that started you set your model and effort. Do not state, check, or guess your effort level, and never stop because of it, whatever the plan's rules say about effort."
    - "You cannot ask the owner anything. If a decision belongs to the owner, write it as a Q- item in plan.md, set the phase to blocked or partial, and stop."
    - "The phase is already marked in progress with its start date and base commit; leave those fields as they are. Do not publish the tracker page; the session that started you does that."

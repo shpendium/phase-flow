@@ -4,7 +4,7 @@ project: shpendium.com
 round: 1
 status: planned
 artifact: not published
-skill: phase-flow 1.0
+skill: phase-flow 1.0.1
 sample: yes
 updated: 2026-12-18
 ---
@@ -44,7 +44,7 @@ updated: 2026-12-18
 
 ## Summary
 
-The site is in good shape and reads well in both themes. The real gaps are contrast in the dark theme, Albanian pages that fall back to English titles, and one very heavy image on Home. The Work page is the best candidate for new functionality. Decide the four pending items first, since two of them change phase 6.
+The site is in good shape and reads well in both themes. The real gaps are contrast in the dark theme, Albanian pages that fall back to English titles, and one very heavy image on Home. The Work page is the best candidate for new functionality. Decide the five pending items first, since two of them change phase 6.
 
 ## Findings
 
