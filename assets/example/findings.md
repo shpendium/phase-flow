@@ -4,7 +4,7 @@ project: shpendium.com
 round: 1
 status: planned
 artifact: not published
-skill: phase-flow 1.0.1
+skill: phase-flow 1.0.2
 sample: yes
 updated: 2026-12-18
 ---

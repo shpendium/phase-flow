@@ -33,7 +33,7 @@
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,p{margin:0} h1,h2,h3{text-wrap:balance;font-family:var(--f-display)}
 a{color:var(--acc);text-underline-offset:.18em}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
@@ -46,7 +46,7 @@ code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1p
 /* Header */
 .top{background:var(--top-bg);color:var(--top-ink);border-bottom:1px solid var(--top-line)}
 .top .wrap{display:flex;flex-direction:column;gap:18px;padding-block:34px 28px}
-.eyebrow{font-family:var(--f-mono);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--top-mut);display:flex;flex-wrap:wrap;gap:4px 14px}
+.eyebrow{font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--top-mut);display:flex;flex-wrap:wrap;gap:4px 14px}
 h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:var(--h1-w);letter-spacing:var(--h1-ls)}
 .nowline{font-size:18px;max-width:70ch;color:var(--top-ink)}
 .prog{display:flex;align-items:center;gap:14px;font-family:var(--f-mono);font-size:13px;color:var(--top-mut)}
@@ -54,7 +54,7 @@ h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:var(--h1-w);let
 .bar i{display:block;height:100%;background:var(--top-acc);width:0}
 .strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
 .strip a{display:flex;flex-direction:column;gap:3px;min-height:76px;padding:9px 10px;border-radius:var(--r);text-decoration:none;color:var(--top-ink);background:var(--top-chip);border:1.5px solid transparent;font-size:13px;line-height:1.25}
-.strip b{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--top-mut);display:flex;justify-content:space-between;gap:6px}
+.strip b{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--top-mut);display:flex;justify-content:space-between;gap:6px}
 .strip a[data-s="completed"]{background:var(--ok-s);color:var(--ok)} .strip a[data-s="completed"] b{color:var(--ok)}
 .strip a[data-s="in progress"]{border-color:var(--top-acc);background:var(--surface);color:var(--ink)}
 .strip a[data-s="blocked"]{background:var(--bad-s);color:var(--bad)}
@@ -86,7 +86,7 @@ nav.jump{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 
 nav.jump .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav.jump a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 12px;font-size:14.5px;font-weight:600;color:var(--mut);text-decoration:none;white-space:nowrap}
 nav.jump a:hover{color:var(--ink)}
-nav.jump .n{margin-left:6px;font-family:var(--f-mono);font-size:12px;background:var(--warn-s);color:var(--warn);border-radius:99px;padding:1px 7px}
+nav.jump .n{margin-left:6px;font-family:var(--f-mono);font-size:13px;background:var(--warn-s);color:var(--warn);border-radius:99px;padding:1px 7px}
 
 main{display:flex;flex-direction:column;gap:56px;padding-block:40px 80px}
 section{display:flex;flex-direction:column;gap:16px}
@@ -95,22 +95,22 @@ section{display:flex;flex-direction:column;gap:16px}
 .sh p{color:var(--mut);max-width:68ch}
 
 /* Pills and chips: state is shown in shape and color, not only in words. */
-.pill{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 9px;border-radius:99px;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;background:var(--sunk);color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 9px;border-radius:99px;font-family:var(--f-mono);font-size:13px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;background:var(--sunk);color:var(--mut)}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 .pill.ok{background:var(--ok-s);color:var(--ok)} .pill.run{background:var(--info-s);color:var(--info)}
 .pill.warn{background:var(--warn-s);color:var(--warn)} .pill.bad{background:var(--bad-s);color:var(--bad)}
 .pill.acc{background:var(--acc-s);color:var(--acc)}
-.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;white-space:nowrap;color:var(--ink);background:var(--surface);text-decoration:none}
-.chip.kind{font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em;font-size:11.5px}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--line);font-size:13px;white-space:nowrap;color:var(--ink);background:var(--surface);text-decoration:none}
+.chip.kind{font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 
 /* Buttons and fields */
-button.btn{font:600 14px/1 var(--f-body);min-height:38px;padding:0 14px;border-radius:calc(var(--r) + 2px);border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.btn{font:600 14px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:calc(var(--r) + 2px);border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 button.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 button.btn.acc{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-input[type=search],select,textarea{font:400 15px/1.4 var(--f-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:40px}
+input[type=search],select,textarea{font:400 15px/1.4 var(--f-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:44px}
 textarea{width:100%;min-height:60px;resize:vertical}
-label.fl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mut)}
+label.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
 
 /* Phase cards */
 .cards{display:flex;flex-direction:column;gap:10px}
@@ -123,7 +123,7 @@ details.card>summary::-webkit-details-marker{display:none}
 .cbody{display:flex;flex-direction:column;gap:14px;padding:4px 16px 18px;border-top:1px solid var(--line)}
 .cbody>p.goal{padding-top:12px;max-width:72ch}
 .tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.tri h4,.rep h4{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.tri h4,.rep h4{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 .tri ul,.rep ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
 ul.ticks{list-style:none;padding-left:0}
 ul.ticks li{display:grid;grid-template-columns:18px 1fr;gap:6px}
@@ -141,14 +141,14 @@ details.f>summary::-webkit-details-marker{display:none}
 .f h3{font-family:var(--f-body);font-size:16px;font-weight:600;line-height:1.3}
 .fbody{display:flex;flex-direction:column;gap:12px;padding:12px 14px 16px;border-top:1px solid var(--line)}
 .fbody dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;font-size:14px}
-.fbody dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.fbody dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .fbody dd{margin:0;overflow-wrap:anywhere}
 .fbody p b{font-weight:700}
 /* Line breaks inside an item's text or an owner's message are kept as written. */
 .fbody p,#m-list p{white-space:pre-line}
 .dec{background:var(--sunk);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
 .dec .choices{display:flex;flex-wrap:wrap;gap:6px}
-.dec .choices button{font:600 14px/1 var(--f-body);min-height:38px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.dec .choices button{font:600 14px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .dec .choices button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .dec .state{font-size:13px;color:var(--mut)}
 
@@ -165,11 +165,11 @@ details.f>summary::-webkit-details-marker{display:none}
 .ba{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ba div{border-radius:var(--r);padding:10px 12px;font-size:15px;overflow-wrap:anywhere;background:var(--sunk)}
 .ba div.after{background:var(--acc-s)}
-.ba small{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.ba small{display:block;font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
 .ba .before span{text-decoration:line-through;text-decoration-color:var(--mut);color:var(--mut)}
 .look{font-size:15px;border-left:3px solid var(--acc);padding-left:10px}
 .k .choices{display:flex;flex-wrap:wrap;gap:6px}
-.k .choices button{font:600 14px/1 var(--f-body);min-height:40px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.k .choices button{font:600 14px/1 var(--f-body);min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .k .choices button[aria-pressed=true][data-v=approved]{background:var(--ok);border-color:var(--ok);color:var(--surface)}
 .k .choices button[aria-pressed=true][data-v=change]{background:var(--bad);border-color:var(--bad);color:var(--surface)}
 .k .state{font-size:13px;color:var(--mut)}
@@ -187,11 +187,13 @@ details.f>summary::-webkit-details-marker{display:none}
 table{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
-th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+th{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 ol.log{list-style:none;margin:0;padding:0}
-ol.log li{display:grid;grid-template-columns:140px 70px 96px 1fr;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
-ol.log li span:nth-child(-n+3){font-family:var(--f-mono);font-size:12px;color:var(--mut)}
+ol.log li{display:grid;grid-template-columns:150px 70px 100px minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+ol.log li span:nth-child(-n+3){font-family:var(--f-mono);font-size:13px;color:var(--mut)}
 .empty{color:var(--mut);font-size:14.5px}
+#toast button{font:700 14.5px/1 var(--f-body);color:inherit;background:none;border:0;border-left:1px solid currentColor;margin-left:12px;padding:8px 4px 8px 14px;text-decoration:underline;cursor:pointer}
+.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 14px/1.3 var(--f-body);color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14.5px;max-width:calc(100% - 32px);z-index:20}
 @media (max-width:640px){
   details.card>summary,details.f>summary{grid-template-columns:auto minmax(0,1fr)}
@@ -266,6 +268,7 @@ ol.log li span:nth-child(-n+3){font-family:var(--f-mono);font-size:12px;color:va
     <div class="row"><button type="button" class="btn" id="msg-save">Save message</button></div>
     <ul id="m-list"></ul>
   </div>
+  <div class="box" id="c-box" hidden><h3>Changes to the plan</h3><p class="small mut">A session cannot change a later phase without your yes. An automatic run stops at an open one.</p><ul id="c-list"></ul></div>
   <div class="cols">
     <div class="box"><h3>Questions from the sessions</h3><ul id="q-list"></ul></div>
     <div class="box"><h3>Your tasks</h3><ul id="t-list"></ul></div>
@@ -309,6 +312,7 @@ function el(tag, attrs, kids) {
     var v = attrs[k];
     if (v === false || v == null) continue;
     if (k === 'text') n.textContent = v;
+    else if (k === 'rich') rich(n, v);
     else if (k === 'class') n.className = v;
     else if (k.slice(0, 5) === 'data-' || k.slice(0, 5) === 'aria-' || k === 'href' || k === 'id' || k === 'type' || k === 'for' || k === 'placeholder' || k === 'hidden' || k === 'open' || k === 'role') n.setAttribute(k, v === true ? '' : v);
     else n[k] = v;
@@ -316,13 +320,38 @@ function el(tag, attrs, kids) {
   [].concat(kids || []).forEach(function (c) { if (c != null && c !== false) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
   return n;
 }
+// Text from the record with its links clickable and its `code` set as code. Everything else stays plain text.
+function rich(n, text) {
+  String(text).split(/(https:\/\/[^\s<>"'`]+|`[^`\n]+`)/).forEach(function (s, i) {
+    if (!(i % 2)) { if (s) n.appendChild(document.createTextNode(s)); return; }
+    if (s[0] === '`') { n.appendChild(el('code', { text: s.slice(1, -1) })); return; }
+    // Punctuation that ends the sentence is not part of the address.
+    var tail = (/[).,;:!?\]]+$/.exec(s) || [''])[0], url = tail ? s.slice(0, -tail.length) : s;
+    n.appendChild(el('a', { href: url, target: '_blank', rel: 'noopener', text: url.replace(/^https:\/\//, '') }));
+    if (tail) n.appendChild(document.createTextNode(tail));
+  });
+}
 function $(id) { return document.getElementById(id); }
 function fill(node, kids) { node.textContent = ''; [].concat(kids).forEach(function (c) { if (c) node.appendChild(c); }); }
 function listInto(node, items, emptyText) {
-  fill(node, items.length ? items.map(function (t) { return el('li', { text: t }); }) : [el('li', { class: 'empty', text: emptyText || 'Nothing yet.' })]);
+  fill(node, items.length ? items.map(function (t) { return el('li', { rich: t }); }) : [el('li', { class: 'empty', text: emptyText || 'Nothing yet.' })]);
 }
 var toastTimer;
-function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600); }
+// With "undo", the message stays longer and offers to take the action back.
+function toast(msg, undo) {
+  var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer);
+  if (undo) t.appendChild(el('button', { type: 'button', text: 'Undo', onclick: function () { t.hidden = true; undo(); } }));
+  toastTimer = setTimeout(function () { t.hidden = true; }, undo ? 12000 : 2600);
+}
+// Ask before one click answers many items. The question replaces the button, because the page cannot open a dialog.
+function askFirst(btn, question, yes) {
+  if (btn.nextSibling && btn.nextSibling.className === 'ask') return;
+  function close() { box.remove(); btn.style.display = ''; }
+  var box = el('span', { class: 'ask', role: 'group', 'aria-label': question }, [el('span', { text: question }),
+    el('button', { type: 'button', class: 'btn acc', text: 'Yes', onclick: function () { close(); yes(); } }),
+    el('button', { type: 'button', class: 'btn ghost', text: 'Cancel', onclick: function () { close(); btn.focus(); } })]);
+  btn.style.display = 'none'; btn.after(box); box.querySelector('button').focus();
+}
 // Copy text from a click. If the browser refuses, say so instead of failing silently.
 function copy(text, okMsg) {
   try { navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { toast('Copy was refused. Select the text and copy it by hand.'); }); }
@@ -350,18 +379,46 @@ var CHOICES = [['approved', 'Approve'], ['deferred', 'Defer'], ['rejected', 'Rej
 function stamp(s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null; }
 function span(ms) { var mins = Math.max(1, Math.round(ms / 60000)); if (mins < 60) return mins + ' min'; var h = Math.floor(mins / 60), r = mins % 60; return h + ' h ' + (r < 10 ? '0' : '') + r + ' min'; }
 var STALE_AFTER = 2 * 60 * 60 * 1000; // a running phase with no news for two hours has probably lost its session
-// Timing of one phase, from its own log lines: when it started, when it ended, and when it was last heard from.
+// Timing of one phase, from its own log lines: how long it was worked on, and when it was last heard from.
+// The time between "blocked" or "done" and the "resumed" that follows is waiting, usually for the owner, and does
+// not count. Work that goes on after "done", such as repairs after the second helper's check, does.
 function timing(p) {
-  var lines = D.log.filter(function (l) { return l.phase === p.id; }), start = null, end = null, last = null;
-  lines.forEach(function (l) { var t = stamp(l.when); if (t == null) return; if (l.kind === 'start' && start == null) start = t; if (l.kind === 'done' || l.kind === 'blocked') end = t; last = t; });
+  var from = null, end = null, last = null, total = 0, began = false;
+  D.log.forEach(function (l) {
+    if (l.phase !== p.id) return;
+    var t = stamp(l.when); if (t == null) return;
+    if (l.kind === 'start' || l.kind === 'resumed') {
+      // A session that stopped without a closing line counts up to the last thing it logged.
+      if (from != null) total += Math.max(0, (end != null ? end : last) - from);
+      from = t; end = null; began = true;
+    } else if (l.kind === 'blocked') { if (from != null) total += Math.max(0, t - from); from = null; end = null; }
+    else if (l.kind === 'done') { if (from == null && began) from = t; end = t; }
+    else if (from == null && began && l.kind !== 'decision') from = t;
+    last = t;
+  });
   var running = p.status === 'in progress';
-  var took = start == null ? null : running ? Date.now() - start : (end != null && end >= start ? end - start : null);
+  if (from != null) { if (running) total += Math.max(0, Date.now() - from); else if (end != null) total += Math.max(0, end - from); }
+  var took = total > 0 || (began && end != null) ? total : null;
   var heard = Math.max(last || 0, stamp(D.meta.built) || 0);
   return { took: took, running: running, stale: running && heard > 0 && Date.now() - heard > STALE_AFTER, quiet: heard ? Date.now() - heard : 0 };
 }
 function met(p) { return p.doneWhen.filter(function (d) { return d.done; }).length; }
-function decisionOf(f) { var a = answers[f.id]; return a && a.answer ? a.answer : f.decision; }
-function isCopied(f) { var a = answers[f.id]; return !a || !a.answer || a.answer === f.decision; }
+// Once a session has copied an answer, the record counts and not the stored answer: the item may have been decided
+// again in a session, or opened again, since. The key is the one scripts/lib.mjs makes.
+function keyOf(a) { return JSON.stringify([a.answer || '', a.note || '', a.done == null ? '' : a.done, a.updated || '']); }
+function live(id) { var a = answers[id]; return a && !(D.copied && D.copied[id] === keyOf(a)) ? a : null; }
+// The answer a new one is built on. For an item that was opened again, that is a clean sheet.
+function baseOf(id) {
+  if (live(id)) return answers[id];
+  var x = [].concat(D.findings, D.checks || [], D.changes || []).filter(function (i) { return i.id === id; })[0];
+  return x && /^pending/.test(x.decision || x.status) ? {} : answers[id] || {};
+}
+function noteOf(id) { return baseOf(id).note || ''; }
+function decisionOf(f) { var a = live(f.id); return a && a.answer ? a.answer : f.decision; }
+function isCopied(f) { var a = live(f.id); return !a || !a.answer || a.answer === f.decision; }
+function changeOf(c) { var a = live(c.id); return a && a.answer ? a.answer : /^(approved|rejected)/.test(c.status) ? c.status : 'pending'; }
+function doneOf(t) { var a = live(t.id); return a && a.done != null ? !!a.done : t.done; }
+function dayOf(a) { var d = new Date(a.updated); return /T/.test(a.updated || '') && !isNaN(d) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : a.updated; }
 function levelOf(f) { return f.severity || f.value || f.priority || ''; }
 
 /* ---------- Saving the owner's answers ---------- */
@@ -371,7 +428,7 @@ var NOT_SAVED = 'Could not save. Only the owner of this page can save answers.';
 var stored = {};       // what the database is known to hold, to fall back to when a save fails
 var early = {};        // answers given before the database connected; they are sent once it has
 function saveAnswer(id, patch) {
-  var next = Object.assign({}, answers[id] || {}, patch, { updated: new Date().toISOString().slice(0, 10) });
+  var next = Object.assign({}, baseOf(id), patch, { updated: new Date().toISOString() });
   answers[id] = next;
   if (db) {
     return db.doc('owner/' + id).set(next).then(function () { stored[id] = next; return 'Saved on this page.'; }, function () {
@@ -387,6 +444,19 @@ function saveAnswer(id, patch) {
 // Add the note to an answer only when the owner has typed one that is not saved yet.
 // Without this, choosing a button would replace a saved note with whatever the field happens to show.
 function withDraft(id, patch) { if (S.notes[id] != null) patch.note = S.notes[id].trim(); return patch; }
+// Answer many items at once, and offer to take it back. Taking it back restores each earlier answer, or "pending":
+// the document is not deleted, so a session that already copied the answer sees that it was withdrawn.
+function answerAll(list, patchOf, repaint, done) {
+  var before = {};
+  list.forEach(function (x) { before[x.id] = { answer: x.decision, note: noteOf(x.id) }; });
+  function run(make, text, undo) {
+    return Promise.all(list.map(function (x) {
+      var sent = S.notes[x.id];
+      return saveAnswer(x.id, make(x)).then(function (m) { settle(x.id, m, sent); return m; });
+    })).then(function (msgs) { repaint(); if (msgs.indexOf(NOT_SAVED) > -1) toast(NOT_SAVED); else toast(text, undo); });
+  }
+  return run(patchOf, done, function () { run(function (x) { return before[x.id]; }, plural(list.length, 'answer') + ' taken back.'); });
+}
 // After a save: forget the draft that was sent, but keep it when the save failed or the owner has typed on.
 function settle(id, msg, sent) { if (msg === NOT_SAVED) return false; if (S.notes[id] === sent) delete S.notes[id]; return true; }
 
@@ -427,11 +497,12 @@ function watchNote(id, field) {
 function paintNotes() {
   function put(id, recorded) {
     var n = $('note-' + id); if (!n || S.notes[id] != null) return;
-    var want = (answers[id] && answers[id].note) || recorded || '';
+    var want = noteOf(id) || recorded || '';
     if (n.value.trim() !== want.trim()) n.value = want;
   }
   D.findings.forEach(function (f) { put(f.id); });
   (D.checks || []).forEach(function (k) { put(k.id); });
+  (D.changes || []).forEach(function (c) { put(c.id); });
   D.questions.forEach(function (q) { put(q.id, q.answer); });
 }
 // How many of the owner's answers on this page are not in the record yet.
@@ -440,10 +511,11 @@ function unsynced() {
   // The record may wrap a note differently, so only the words are compared.
   function words(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
   function noteNew(a, recorded) { return a && a.note && words(recorded).indexOf(words(a.note)) === -1; }
-  D.findings.forEach(function (f) { var a = answers[f.id]; if (a && ((a.answer && a.answer !== f.decision) || noteNew(a, f.decisionNote))) n++; });
-  (D.checks || []).forEach(function (k) { var a = answers[k.id]; if (a && ((a.answer && a.answer !== k.decision) || noteNew(a, k.note))) n++; });
-  D.questions.forEach(function (q) { var a = answers[q.id]; if (a && a.note && words(a.note) !== words(q.answer)) n++; });
-  D.tasks.forEach(function (t) { var a = answers[t.id]; if (a && a.done != null && a.done !== t.done) n++; });
+  D.findings.forEach(function (f) { var a = live(f.id); if (a && ((a.answer && a.answer !== f.decision) || noteNew(a, f.decisionNote))) n++; });
+  (D.changes || []).forEach(function (c) { var a = live(c.id); if (a && ((a.answer && c.status.indexOf(a.answer) !== 0) || a.note)) n++; });
+  (D.checks || []).forEach(function (k) { var a = live(k.id); if (a && ((a.answer && a.answer !== k.decision) || noteNew(a, k.note))) n++; });
+  D.questions.forEach(function (q) { var a = live(q.id); if (a && a.note && words(a.note) !== words(q.answer)) n++; });
+  D.tasks.forEach(function (t) { var a = live(t.id); if (a && a.done != null && a.done !== t.done) n++; });
   var handled = {}; (D.messages || []).forEach(function (m) { handled[m.id] = 1; });
   Object.keys(answers).forEach(function (id) { if (id.slice(0, 2) === 'M-' && answers[id].note && !handled[id]) n++; });
   return n;
@@ -461,7 +533,7 @@ function renderTop() {
   var total = D.phases.length || D.findings.length || 1, got = D.phases.length ? done : decided;
   $('bar').style.width = Math.round(got / total * 100) + '%';
   var spent = 0; D.phases.forEach(function (p) { var t = timing(p); if (t.took && !t.running) spent += t.took; });
-  $('progtext').textContent = D.phases.length ? done + ' of ' + D.phases.length + ' phases completed' + (spent ? ' · ' + span(spent) + ' of session time' : '') : decided + ' of ' + D.findings.length + ' items decided';
+  $('progtext').textContent = D.phases.length ? done + ' of ' + D.phases.length + ' phases completed' + (spent ? ' · ' + span(spent) + ' of work' : '') : decided + ' of ' + D.findings.length + ' items decided';
   $('strip').hidden = !D.phases.length;
   fill($('strip'), D.phases.map(function (p) {
     return el('li', {}, el('a', { href: '#' + p.id, 'data-s': timing(p).stale ? 'blocked' : p.status, 'data-k': p.kind }, [
@@ -504,8 +576,9 @@ function renderTop() {
 function renderNeeds() {
   var pend = D.findings.filter(function (f) { return decisionOf(f) === 'pending'; }).length;
   var disc = D.findings.filter(function (f) { return decisionOf(f) === 'discuss'; }).length;
-  var qs = D.questions.filter(function (q) { return !q.answer && !(answers[q.id] && answers[q.id].note); }).length;
-  var ts = D.tasks.filter(function (t) { return !(answers[t.id] ? answers[t.id].done : t.done); }).length;
+  var qs = D.questions.filter(function (q) { return !q.answer && !noteOf(q.id); }).length;
+  var ts = D.tasks.filter(function (t) { return !doneOf(t); }).length;
+  var cs = (D.changes || []).filter(function (c) { return changeOf(c) === 'pending'; }).length;
   var gates = D.phases.filter(function (p) { return p.status === 'waiting for owner'; });
   var lines = [];
   if (pend) lines.push(el('a', { href: '#findings', text: pend + ' to decide' }));
@@ -515,9 +588,10 @@ function renderNeeds() {
   if (kopen) lines.push(el('a', { href: '#checks', text: kopen + (kopen === 1 ? ' check to look at' : ' checks to look at') }));
   var quiet = D.phases.filter(function (p) { return timing(p).stale; });
   quiet.forEach(function (p) { lines.push(el('a', { href: '#' + p.id, text: p.id + ' has gone quiet' })); });
+  if (cs) lines.push(el('a', { href: '#foryou', text: plural(cs, 'plan change') }));
   if (qs) lines.push(el('a', { href: '#foryou', text: qs + (qs === 1 ? ' question' : ' questions') }));
   if (ts) lines.push(el('a', { href: '#foryou', text: ts + (ts === 1 ? ' task' : ' tasks') }));
-  var total = pend + disc + gates.length + quiet.length + kopen + qs + ts;
+  var total = pend + disc + gates.length + quiet.length + kopen + cs + qs + ts;
   var box = $('needbox');
   box.className = 'panel' + (lines.length ? ' attn' : '');
   fill(box, [el('h2', { text: 'Waiting for you' }), el('p', { class: 'big', text: total ? total + (total === 1 ? ' thing needs you' : ' things need you') : 'Nothing needs you now' }), el('div', { class: 'row' }, lines.map(function (a) { a.className = 'chip'; return a; }))]);
@@ -527,14 +601,14 @@ function renderNeeds() {
     box.appendChild(el('div', { class: 'cmd' }, [el('code', { text: D.meta.syncCommand }), el('button', { type: 'button', class: 'btn', text: 'Copy sync command', onclick: function () { copy(D.meta.syncCommand, 'Command copied.'); } })]));
   }
   var nf = $('n-findings'); nf.hidden = !(pend + disc); nf.textContent = pend + disc;
-  var ny = $('n-foryou'); ny.hidden = !(qs + ts); ny.textContent = qs + ts;
+  var ny = $('n-foryou'); ny.hidden = !(cs + qs + ts); ny.textContent = cs + qs + ts;
 }
 
 /* ---------- Phases ---------- */
 function ul(title, items, ticks) {
   if (!items || !items.length) return null;
   return el('div', {}, [el('h4', { text: title }), el('ul', { class: ticks ? 'ticks' : '' }, items.map(function (i) {
-    return ticks ? el('li', { class: i.done ? 'done' : '' }, el('span', { text: i.text })) : el('li', { text: i });
+    return ticks ? el('li', { class: i.done ? 'done' : '' }, el('span', { rich: i.text })) : el('li', { rich: i });
   }))]);
 }
 function renderPhases() {
@@ -564,7 +638,7 @@ function renderPhases() {
       body.push(el('div', { class: 'rep' }, [ul('What changed', r.changed), ul('Numbers', r.numbers), ul('Checks', r.checks), ul('For you', r.forYou),
         el('div', {}, [el('h4', { text: 'Commits' }), el('p', { class: 'mono', text: p.commits.join(' · ') || 'none' }), el('h4', { text: 'Next', style: 'margin-top:10px' }), el('p', { class: 'small', text: r.next })])]));
       // A long list from the report, such as every changed string, folded away until it is wanted.
-      if (r.details && r.details.length) body.push(el('details', { class: 'more' }, [el('summary', { text: 'Details: ' + r.details.length + ' lines' }), el('ul', {}, r.details.map(function (d) { return el('li', { text: d }); }))]));
+      if (r.details && r.details.length) body.push(el('details', { class: 'more' }, [el('summary', { text: 'Details: ' + r.details.length + ' lines' }), el('ul', {}, r.details.map(function (d) { return el('li', { rich: d }); }))]));
     } else if (!gate) body.push(el('p', { class: 'empty', text: p.status === 'in progress' ? 'The session writes its report when the phase ends.' : 'No report yet.' }));
     return el('details', { class: 'card', id: p.id, 'data-k': p.kind, open: open }, [head, el('div', { class: 'cbody' }, body)]);
   }));
@@ -575,7 +649,7 @@ function openFinding(id) { var d = $(id); if (d) d.open = true; }
 function decisionBlock(f) {
   var state = el('p', { class: 'state', id: 'state-' + f.id });
   var note = el('textarea', { id: 'note-' + f.id, placeholder: 'Write anything for the session: a reason, a correction, or a question. It saves by itself.', 'aria-label': 'Note for ' + f.id });
-  note.value = S.notes[f.id] != null ? S.notes[f.id] : ((answers[f.id] && answers[f.id].note) || '');
+  note.value = S.notes[f.id] != null ? S.notes[f.id] : noteOf(f.id);
   var saved = watchNote(f.id, note);
   var choices = el('div', { class: 'choices', role: 'group', 'aria-label': 'Decision for ' + f.id }, CHOICES.map(function (c) {
     return el('button', { type: 'button', 'data-v': c[0], 'aria-pressed': 'false', text: c[1], onclick: function () {
@@ -597,7 +671,7 @@ function paintDecision(f) {
   var st = $('state-' + f.id);
   if (cur === 'pending') st.textContent = 'Not decided yet.';
   else if (isCopied(f)) st.textContent = 'In the record' + (f.decisionNote ? ': ' + f.decisionNote : '.');
-  else st.textContent = 'Saved on this page' + (answers[f.id].updated ? ' on ' + answers[f.id].updated : '') + '. The next session copies it into the record.';
+  else st.textContent = 'Saved on this page' + (answers[f.id].updated ? ' on ' + dayOf(answers[f.id]) : '') + '. The next session copies it into the record.';
 }
 function renderFindings() {
   var areas = {}; D.findings.forEach(function (f) { areas[f.area] = 1; });
@@ -614,14 +688,14 @@ function renderFindings() {
         el('span', { class: 'pill', id: 'pill-' + f.id, text: f.decision })
       ])
     ]);
-    function dd(k, v) { return v ? el('div', {}, [el('dt', { text: k }), el('dd', { text: v })]) : null; }
+    function dd(k, v) { return v ? el('div', {}, [el('dt', { text: k }), el('dd', { rich: v })]) : null; }
     var body = [
       el('dl', {}, [dd('Kind', idea ? 'idea' : f.type), dd('Effort', f.effort), dd('Evidence', f.evidence), dd('Where', f.where), dd('Phase', f.phase || 'not planned'), dd('Status', f.status), dd('Found in', f.origin), idea && dd('Mock-up', f.mockup || 'none')]),
       decisionBlock(f)
     ];
     // Show the item's own paragraphs in the order they were written; older data has only the three fixed ones.
     var paras = f.paras && f.paras.length ? f.paras : [[idea ? 'Idea' : 'Problem', f.problem], [idea ? 'Value' : 'Impact', f.impact], [idea ? 'Approach' : 'Fix', f.fix]];
-    body.splice.apply(body, [1, 0].concat(paras.map(function (p) { return el('p', {}, [el('b', { text: p[0] + '. ' }), p[1]]); })));
+    body.splice.apply(body, [1, 0].concat(paras.map(function (p) { return el('p', {}, [el('b', { text: p[0] + '. ' }), el('span', { rich: p[1] })]); })));
     return el('details', { class: 'f', id: f.id }, [head, el('div', { class: 'fbody' }, body)]);
   }));
   D.findings.forEach(paintDecision);
@@ -647,17 +721,18 @@ function wireFilters() {
   });
   $('f-clear').addEventListener('click', function () { S.filters = { q: '', area: '', sev: '', dec: '', type: '' }; ['f-q', 'f-area', 'f-sev', 'f-dec', 'f-type'].forEach(function (i) { $(i).value = ''; }); applyFilters(); });
   // One click for the common case: the owner agrees with every recommendation still open.
+  // It asks first and can be taken back, because it answers many items at once.
   $('f-reco').addEventListener('click', function () {
     var map = { approve: 'approved', defer: 'deferred', reject: 'rejected' };
     var todo = D.findings.filter(function (f) { return decisionOf(f) === 'pending' && map[f.recommendation]; });
     if (!todo.length) { toast('Nothing is pending.'); return; }
-    Promise.all(todo.map(function (f) {
-      var sent = S.notes[f.id], patch = withDraft(f.id, { answer: map[f.recommendation] });
-      // A note the owner already wrote is kept; the standard one fills an empty place only.
-      if (!patch.note && !(answers[f.id] && answers[f.id].note)) patch.note = 'As recommended';
-      return saveAnswer(f.id, patch).then(function (m) { settle(f.id, m, sent); return m; });
-    })).then(function (msgs) {
-      todo.forEach(paintDecision); paintNotes(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(msgs.indexOf(NOT_SAVED) > -1 ? NOT_SAVED : todo.length + ' decided as recommended. ' + msgs[0]);
+    askFirst(this, 'Accept the recommendation for ' + plural(todo.length, 'item') + '?', function () {
+      answerAll(todo, function (f) {
+        var patch = withDraft(f.id, { answer: map[f.recommendation] });
+        // A note the owner already wrote is kept; the standard one fills an empty place only.
+        if (!patch.note && !noteOf(f.id)) patch.note = 'As recommended';
+        return patch;
+      }, function () { todo.forEach(paintDecision); paintNotes(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); }, todo.length + ' decided as recommended.');
     });
   });
   // The fallback route to a session: a plain list it can read when it cannot read this page's saved answers.
@@ -674,7 +749,7 @@ function wireFilters() {
 
 /* ---------- Your checks ---------- */
 // A check's current answer: what the owner chose on this page, or else what the record holds.
-function checkOf(k) { var a = answers[k.id]; return a && a.answer ? a.answer : k.decision; }
+function checkOf(k) { var a = live(k.id); return a && a.answer ? a.answer : k.decision; }
 function paintChecks() {
   var list = D.checks || [], done = 0, change = 0;
   list.forEach(function (k) {
@@ -682,7 +757,7 @@ function paintChecks() {
     if (cur === 'approved') done++; if (cur === 'change') change++;
     card.dataset.d = cur;
     card.querySelectorAll('.choices button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === cur)); });
-    var a = answers[k.id], st = $('kstate-' + k.id);
+    var a = live(k.id), st = $('kstate-' + k.id);
     st.textContent = cur === 'pending' ? 'Not checked yet.' : (a && a.answer && a.answer !== k.decision ? 'Saved on this page. The next session copies it into the record.' : 'In the record' + (k.note ? ': ' + k.note : '.'));
   });
   $('k-bar').style.width = (list.length ? Math.round((done + change) / list.length * 100) : 0) + '%';
@@ -699,7 +774,7 @@ function renderChecks() {
   if (!list.length) return;
   fill($('check-list'), list.map(function (k) {
     var note = el('textarea', { id: 'note-' + k.id, placeholder: 'Write anything about this change. A note is needed when you choose "Change it". It saves by itself.', 'aria-label': 'Note for ' + k.id });
-    note.value = S.notes[k.id] != null ? S.notes[k.id] : ((answers[k.id] && answers[k.id].note) || '');
+    note.value = S.notes[k.id] != null ? S.notes[k.id] : noteOf(k.id);
     var ksaved = watchNote(k.id, note);
     function choose(v) {
       // A change request without a note cannot be acted on, so ask for the note first.
@@ -711,9 +786,9 @@ function renderChecks() {
     return el('article', { class: 'k', id: k.id }, [
       el('div', { class: 'row' }, [el('span', { class: 'pid', text: k.id }), el('a', { class: 'chip', href: '#' + k.phase, text: 'From ' + k.phase })]),
       el('h3', { text: k.title }),
-      el('p', { class: 'where' }, [el('b', { text: 'Where: ' }), k.where]),
+      el('p', { class: 'where' }, [el('b', { text: 'Where: ' }), el('span', { rich: k.where })]),
       text ? el('div', { class: 'ba' }, [el('div', { class: 'before' }, [el('small', { text: 'Before' }), el('span', { text: k.before })]), el('div', { class: 'after' }, [el('small', { text: 'After' }), el('span', { text: k.after })])]) : null,
-      k.lookFor ? el('p', { class: 'look' }, [el('b', { text: 'Look for: ' }), k.lookFor]) : null,
+      k.lookFor ? el('p', { class: 'look' }, [el('b', { text: 'Look for: ' }), el('span', { rich: k.lookFor })]) : null,
       el('div', { class: 'choices', role: 'group', 'aria-label': 'Your check of ' + k.id }, [
         el('button', { type: 'button', 'data-v': 'approved', 'aria-pressed': 'false', text: 'Looks right', onclick: function () { choose('approved'); } }),
         el('button', { type: 'button', 'data-v': 'change', 'aria-pressed': 'false', text: 'Change it', onclick: function () { choose('change'); } })
@@ -723,10 +798,10 @@ function renderChecks() {
   }));
   $('k-all').onclick = function () {
     var todo = list.filter(function (k) { return checkOf(k) === 'pending'; });
-    Promise.all(todo.map(function (k) {
-      var sent = S.notes[k.id];
-      return saveAnswer(k.id, withDraft(k.id, { answer: 'approved' })).then(function (m) { settle(k.id, m, sent); return m; });
-    })).then(function (m) { paintChecks(); renderNeeds(); toast(m.indexOf(NOT_SAVED) > -1 ? NOT_SAVED : todo.length + ' marked as right. ' + (m[0] || '')); });
+    if (!todo.length) return;
+    askFirst(this, 'Mark ' + plural(todo.length, 'open check') + ' as right?', function () {
+      answerAll(todo, function (k) { return withDraft(k.id, { answer: 'approved' }); }, function () { paintChecks(); paintNotes(); renderNeeds(); }, todo.length + ' marked as right.');
+    });
   };
   paintChecks();
 }
@@ -735,10 +810,10 @@ function renderChecks() {
 function renderOwner() {
   fill($('q-list'), D.questions.length ? D.questions.map(function (q) {
     var ta = el('textarea', { id: 'note-' + q.id, placeholder: 'Your answer', 'aria-label': 'Answer to ' + q.id });
-    ta.value = S.notes[q.id] != null ? S.notes[q.id] : ((answers[q.id] && answers[q.id].note) || q.answer || '');
+    ta.value = S.notes[q.id] != null ? S.notes[q.id] : (noteOf(q.id) || q.answer || '');
     var qsaved = watchNote(q.id, ta);
     return el('li', {}, [
-      el('p', {}, [el('span', { class: 'pid', text: q.id + ' · ' + q.phase + ' ' }), q.text]),
+      el('p', {}, [el('span', { class: 'pid', text: q.id + ' · ' + q.phase + ' ' }), el('span', { rich: q.text })]),
       el('p', { class: 'small mut' }, [el('b', { text: 'Recommendation: ' }), q.recommendation]),
       ta, qsaved,
       el('div', { class: 'row' }, [
@@ -756,11 +831,38 @@ function renderOwner() {
   }) : [el('li', { class: 'empty', text: 'No open question.' })]);
   fill($('t-list'), D.tasks.length ? D.tasks.map(function (t) {
     var box = el('input', { type: 'checkbox', id: 'chk-' + t.id });
-    box.checked = answers[t.id] ? !!answers[t.id].done : t.done;
-    box.addEventListener('change', function () { saveAnswer(t.id, { done: box.checked }).then(function (m) { if (m === NOT_SAVED) box.checked = answers[t.id] ? !!answers[t.id].done : t.done; renderNeeds(); toast(m); }); });
-    return el('li', {}, el('label', { class: 'check' }, [box, el('span', {}, [el('span', { class: 'pid', text: t.id + ' ' }), t.text, el('span', { class: 'small mut', text: ' Needed before ' + t.before + '.' })])]));
+    box.checked = doneOf(t);
+    box.addEventListener('change', function () { saveAnswer(t.id, { done: box.checked }).then(function (m) { if (m === NOT_SAVED) box.checked = doneOf(t); renderNeeds(); toast(m); }); });
+    return el('li', {}, el('label', { class: 'check' }, [box, el('span', {}, [el('span', { class: 'pid', text: t.id + ' ' }), el('span', { rich: t.text }), el('span', { class: 'small mut', text: ' Needed before ' + t.before + '.' })])]));
   }) : [el('li', { class: 'empty', text: 'No task for you.' })]);
   listInto($('h-list'), D.handChecks.map(function (h) { return h.text; }), 'The publish phase fills this in.');
+}
+// Plan changes: a session proposes them, the owner approves or rejects them. Open ones come first.
+function renderChanges() {
+  var list = (D.changes || []).slice().sort(function (a, b) { return (changeOf(b) === 'pending') - (changeOf(a) === 'pending'); });
+  $('c-box').hidden = !list.length;
+  fill($('c-list'), list.map(function (c) {
+    var open = !/^(approved|rejected)/.test(c.status), pill = el('span', { class: 'pill', id: 'pill-' + c.id });
+    var head = el('p', {}, [el('span', { class: 'pid', text: c.id + ' ' }), pill, el('span', { class: 'small mut', text: ' ' + [c.date, c.by].filter(Boolean).join(' · ') })]);
+    if (!open) return el('li', {}, [head, el('p', { rich: c.text })]);
+    var note = el('textarea', { id: 'note-' + c.id, placeholder: 'A reason or a correction, if you have one. It saves by itself.', 'aria-label': 'Note for ' + c.id });
+    note.value = S.notes[c.id] != null ? S.notes[c.id] : noteOf(c.id);
+    var saved = watchNote(c.id, note);
+    return el('li', { id: c.id }, [head, el('p', { rich: c.text }), el('div', { class: 'row', role: 'group', 'aria-label': 'Decision for ' + c.id }, [['approved', 'Approve'], ['rejected', 'Reject']].map(function (v) {
+      return el('button', { type: 'button', class: 'btn ghost', 'data-v': v[0], 'aria-pressed': 'false', text: v[1], onclick: function () {
+        var sent = S.notes[c.id];
+        saveAnswer(c.id, withDraft(c.id, { answer: v[0] })).then(function (m) { var ok = settle(c.id, m, sent); paintChanges(); renderNeeds(); toast(ok ? c.id + ': ' + v[0] + '. ' + m : m); });
+      } });
+    })), note, saved]);
+  }));
+  paintChanges();
+}
+function paintChanges() {
+  (D.changes || []).forEach(function (c) {
+    var pill = $('pill-' + c.id), cur = changeOf(c), li = $(c.id); if (!pill) return;
+    pill.textContent = cur; pill.className = 'pill ' + (/^approved/.test(cur) ? 'ok' : /^rejected/.test(cur) ? 'bad' : 'warn');
+    if (li) li.querySelectorAll('[data-v]').forEach(function (b) { var on = b.dataset.v === cur; b.setAttribute('aria-pressed', String(on)); b.className = 'btn ' + (on ? 'acc' : 'ghost'); });
+  });
 }
 // Messages: those waiting on this page, and those a session has already handled, with what it did.
 function renderMessages() {
@@ -783,11 +885,11 @@ function wireMessages() {
   });
 }
 function renderDecisions() {
-  fill($('d-rows'), D.decisions.map(function (d) { return el('tr', {}, [el('td', { class: 'mono', text: d.id }), el('td', { class: 'mono', text: d.date }), el('td', { text: d.text }), el('td', { class: 'small mut', text: d.by })]); }));
+  fill($('d-rows'), D.decisions.map(function (d) { return el('tr', {}, [el('td', { class: 'mono', text: d.id }), el('td', { class: 'mono', text: d.date }), el('td', { rich: d.text }), el('td', { class: 'small mut', text: d.by })]); }));
 }
 function renderLog() {
   var rows = D.log.slice().reverse().filter(function (l) { return !S.logPhase || l.phase === S.logPhase; });
-  fill($('log-list'), rows.length ? rows.map(function (l) { return el('li', {}, [el('span', { text: l.when }), el('span', { text: l.phase }), el('span', { text: l.kind }), el('span', { text: l.text })]); }) : [el('li', { class: 'empty', text: 'No entry.' })]);
+  fill($('log-list'), rows.length ? rows.map(function (l) { return el('li', {}, [el('span', { text: l.when }), el('span', { text: l.phase }), el('span', { text: l.kind }), el('span', { rich: l.text })]); }) : [el('li', { class: 'empty', text: 'No entry.' })]);
 }
 function wireLog() {
   var seen = {}, sel = $('l-phase');
@@ -800,7 +902,7 @@ function renderReview() {
   listInto($('checked-list'), D.method.checked); listInto($('notrun-list'), D.method.notRun);
   $('keep-box').hidden = !(D.keep && D.keep.length); listInto($('keep-list'), D.keep || []);
   $('base-box').hidden = !(D.baseline && D.baseline.length); listInto($('base-list'), D.baseline || []);
-  fill($('facts-rows'), D.facts.map(function (f) { return el('tr', {}, [el('th', { text: f[0] }), el('td', { text: f[1] })]); }));
+  fill($('facts-rows'), D.facts.map(function (f) { return el('tr', {}, [el('th', { text: f[0] }), el('td', { rich: f[1] })]); }));
 }
 
 /* ---------- Start ---------- */
@@ -811,7 +913,7 @@ function start(saved) {
     D = data;
     // Answers kept in this browser are stored per plan, so two plans never mix.
     try { answers = JSON.parse(localStorage.getItem('pf-answers:' + D.meta.plan) || '{}') || {}; } catch (e) { answers = {}; }
-    renderTop(); renderPhases(); renderFindings(); wireFilters(); applyFilters(); renderChecks(); renderOwner(); wireMessages(); renderMessages(); renderDecisions(); wireLog(); renderLog(); renderReview(); renderNeeds();
+    renderTop(); renderPhases(); renderFindings(); wireFilters(); applyFilters(); renderChecks(); renderOwner(); renderChanges(); wireMessages(); renderMessages(); renderDecisions(); wireLog(); renderLog(); renderReview(); renderNeeds();
     if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
     connect();
   }).catch(function () { $('title').textContent = 'The plan data could not be loaded'; $('now').textContent = 'Reload the page. If this stays, the data file is missing from this page.'; });
@@ -820,8 +922,8 @@ function start(saved) {
 function connect() {
   var use = window.claude && window.claude.use; if (!use) return;
   function repaint() {
-    D.findings.forEach(paintDecision); paintNotes(); paintChecks(); renderMessages(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop();
-    D.tasks.forEach(function (t) { var b = $('chk-' + t.id); if (b && answers[t.id] && document.activeElement !== b) b.checked = !!answers[t.id].done; });
+    D.findings.forEach(paintDecision); paintNotes(); paintChecks(); paintChanges(); renderMessages(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop();
+    D.tasks.forEach(function (t) { var b = $('chk-' + t.id); if (b && document.activeElement !== b) b.checked = doneOf(t); });
   }
   window.claude.use('db').then(function (handle) {
     if (!handle) return;

@@ -111,6 +111,16 @@ const labelAt = (p, label, from) => { for (let i = p.length - 1; i >= from; i--)
 const joined = (p, from, to) => p.slice(from, to < 0 ? undefined : to).join(' · ');
 const valueOf = (p, at, to) => (at < 0 ? '' : joined(p, at, to).replace(/^[^:]*:\s*/, ''));
 
+// ---------- answers.json ----------
+// The answers a session has already copied from the page, as { id: key }. The page works out the same key, so both
+// agree on which answers are new. The time is part of the key: the same answer given again later is a new answer.
+export const answerKey = a => JSON.stringify([a.answer || '', a.note || '', a.done == null ? '' : a.done, a.updated || '']);
+export function readCopied(dir) {
+  const raw = read(path.join(dir, 'answers.json'));
+  if (raw == null) return {};
+  try { return JSON.parse(raw) || {}; } catch (e) { throw new Error('answers.json is not valid JSON: ' + e.message); }
+}
+
 // ---------- findings.md ----------
 export function parseFindings(file) {
   const raw = read(file);

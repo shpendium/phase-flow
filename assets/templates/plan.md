@@ -8,7 +8,7 @@ base: {main}
 remote: {yes | no}
 workdir: {absolute path of the folder the phases work in}
 artifact: not published
-skill: phase-flow 1.0.1
+skill: phase-flow 1.0.2
 updated: {YYYY-MM-DD}
 ---
 

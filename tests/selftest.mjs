@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Self-test for the repository. Run from the repository root: node tests/selftest.mjs
-// It confirms five things, so a change cannot break the skill unnoticed:
+// It confirms six things, so a change cannot break the skill unnoticed:
 //   1. the bundled example passes the checker,
 //   2. the checker still rejects a broken record, and accepts an approved request,
 //   3. text in the record is read in full,
-//   4. the tracker page builds from the example,
-//   5. the version is the same everywhere it is written.
+//   4. an answer from the page is copied into the record once,
+//   5. the tracker page builds from the example,
+//   6. the version is the same everywhere it is written.
 // How the page behaves in a browser is tested by tests/pagetest.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -111,7 +112,26 @@ same('a note keeps its second line', tp.checks[0].note, 'first line second line'
 same('a finding keeps its second paragraph', tf.paras, [['Problem', 'One wrapped.\n\nSecond paragraph:\n- a\n- b'], ['Fix', 'Do it.']]);
 fs.rmSync(texts, { recursive: true, force: true });
 
-// 4. Build the page in a scratch folder, so the test leaves nothing behind in the repository.
+// 4. An answer from the page is copied once. Later changes in the record must not be undone by it.
+const inbox = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-flow-answers-'));
+fs.cpSync(example, inbox, { recursive: true });
+const page = path.join(inbox, 'page.txt');
+const put = (...docs) => fs.writeFileSync(page, docs.map(d => JSON.stringify(d)).join('\n') + '\n');
+const first = { id: 'F-001', data: { answer: 'rejected', note: 'no longer needed', updated: '2030-01-01T10:00:00.000Z' }, updatedAt: '2030-01-01T10:00:00Z' };
+put(first);
+const listed = run('answers.mjs', [inbox, page]);
+ok('a new answer is listed', /NEW \(1\)/.test(listed.out) && listed.out.includes('F-001'), listed.out.trim());
+ok('listing changes nothing', !fs.existsSync(path.join(inbox, 'answers.json')));
+run('answers.mjs', [inbox, page, '--copied']);
+ok('a copied answer is not listed again', /^Nothing new/.test(run('answers.mjs', [inbox, page]).out));
+put({ ...first, data: { ...first.data, updated: '2030-01-02T10:00:00.000Z' } });
+ok('the same answer given again later is new', /NEW \(1\)/.test(run('answers.mjs', [inbox, page]).out));
+fs.rmSync(path.join(inbox, 'answers.json'));
+fs.appendFileSync(path.join(inbox, 'log.md'), '\n- 2030-01-03 09:00 · owner · decision · F-001 approved again in a session.\n');
+ok('an old answer is flagged when the log has a later line', /COMPARE \(1\)/.test(run('answers.mjs', [inbox, page]).out));
+fs.rmSync(inbox, { recursive: true, force: true });
+
+// 5. Build the page in a scratch folder, so the test leaves nothing behind in the repository.
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-flow-build-'));
 const plan = path.join(work, 'docs', 'plans', 'example');
 fs.cpSync(example, plan, { recursive: true });
@@ -126,7 +146,7 @@ const cleaned = run('build.mjs', ['--clean'], work);
 ok('the build output is removed by --clean', cleaned.code === 0 && !fs.existsSync(outDir));
 fs.rmSync(work, { recursive: true, force: true });
 
-// 5. The version is written in several files. A release where they differ confuses every later session.
+// 6. The version is written in several files. A release where they differ confuses every later session.
 const version = (read('SKILL.md').match(/This skill is version ([0-9.]+)/) || [])[1];
 ok('SKILL.md states a version', !!version);
 const entries = read('CHANGELOG.md').split('\n').filter(l => /^- [0-9.]+ · /.test(l));

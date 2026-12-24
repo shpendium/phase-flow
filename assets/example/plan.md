@@ -8,7 +8,7 @@ base: main
 remote: yes
 workdir: C:/Users/example/sites/shpendium.com
 artifact: not published
-skill: phase-flow 1.0.1
+skill: phase-flow 1.0.2
 sample: yes
 updated: 2026-12-18
 ---

@@ -108,11 +108,11 @@ Copy the owner's answers from the page into the record as `references/page.md` s
 
 ## Bundled files
 
-**This skill is version 1.0.1, dated 23 December 2026.**
+**This skill is version 1.0.2, dated 24 December 2026.**
 
 - `references/`: `questions.md`, `review.md`, `request.md`, `plan.md`, `run.md`, `resume.md`, `auto.md`, `publish.md`, `git.md`, `page.md`, and `models-and-effort.md`.
 - `assets/templates/`: `findings.md`, `plan.md`, and `log.md`, the record of every plan.
 - `assets/page/index.html`: the tracker page. It shows whatever `data.json` holds and is never edited per plan.
 - `assets/example/`: a worked example with sample data, marked `sample: yes`.
-- `scripts/`: `build.mjs` builds the page data from the record, `check.mjs` checks the record, and `lib.mjs` reads the files for both. They need Node 18 or later and nothing else.
+- `scripts/`: `build.mjs` builds the page data from the record, `check.mjs` checks the record, `answers.mjs` tells which of the owner's answers are new, and `lib.mjs` reads the files for all three. They need Node 18 or later and nothing else.
 - `evals/`: one file per test case, with its prompt and what must be true of the result.

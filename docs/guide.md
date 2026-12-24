@@ -2,7 +2,7 @@
 
 Dec 21, 2026 · Shpend Mustafa
 
-phase-flow is a skill for Claude Code that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside the project, and shows progress on a tracker page. This guide describes version 1.0.1.
+phase-flow is a skill for Claude Code that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside the project, and shows progress on a tracker page. This guide describes version 1.0.2.
 
 ## 1. At a glance
 

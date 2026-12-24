@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { readRecord } from './lib.mjs';
+import { readRecord, readCopied } from './lib.mjs';
 
 const dir = process.argv[2];
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,11 +24,11 @@ if (!rec.findings && !rec.plan) { console.error('No findings.md or plan.md in ' 
 
 const F = rec.findings, P = rec.plan;
 const fm = Object.assign({}, F ? F.fm : {}, P ? P.fm : {});
-// A short fingerprint of the three record files. The page carries it, so any session can tell
+// A short fingerprint of the record files, and of answers.json once a plan has it. The page carries it, so any session can tell
 // whether the published page was built from the record as it stands now.
 const recordHash = crypto.createHash('sha256').update(['findings.md', 'plan.md', 'log.md'].map(f => {
   const p = path.join(dir, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') : '';
-}).join('\u0000')).digest('hex').slice(0, 12);
+}).concat(fs.existsSync(path.join(dir, 'answers.json')) ? [fs.readFileSync(path.join(dir, 'answers.json'), 'utf8').replace(/\r\n/g, '\n')] : []).join('\u0000')).digest('hex').slice(0, 12);
 const now = new Date(), pad = n => String(n).padStart(2, '0');
 const built = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 if (process.argv[3] === '--hash') { console.log(recordHash); process.exit(0); }
@@ -68,7 +68,7 @@ const toolsDir = path.join(path.dirname(path.resolve(dir)), '.tools');
 const toolsRel = path.relative(process.cwd(), toolsDir).split(path.sep).join('/');
 if (inSkill) {
   fs.mkdirSync(toolsDir, { recursive: true });
-  for (const f of ['lib.mjs', 'build.mjs', 'check.mjs']) fs.copyFileSync(path.join(here, f), path.join(toolsDir, f));
+  for (const f of ['lib.mjs', 'build.mjs', 'check.mjs', 'answers.mjs']) fs.copyFileSync(path.join(here, f), path.join(toolsDir, f));
   fs.copyFileSync(path.join(here, '..', 'assets', 'page', 'index.html'), path.join(toolsDir, 'index.html'));
 }
 
@@ -106,7 +106,9 @@ const data = {
   findings: F ? F.findings : [],
   decisions: P ? P.decisions : [], questions: P ? P.questions : [], tasks: P ? P.tasks : [], checks: P ? P.checks : [], messages: P ? P.messages : [],
   changes: P ? P.changes : [], handChecks: P ? P.handChecks : [],
-  log: rec.log
+  log: rec.log,
+  // The owner's answers that are already in the record. For these the page shows the record, not the stored answer.
+  copied: readCopied(dir)
 };
 
 const out = path.join(buildRoot, planName);

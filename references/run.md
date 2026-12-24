@@ -17,7 +17,7 @@ Take the phase from the command, or from "Next" in `plan.md`. Then look at its s
 In this order, before changing any product file:
 
 1. Read `plan.md` in full, the findings this phase covers in `findings.md`, and the last lines of `log.md` for this phase and the phases it depends on.
-2. Copy any new owner answers from the page into the record, as `references/page.md` says: decisions, check results, notes, and messages. A decision made since the plan was written may change this phase. A check marked "change" for an earlier phase is handled first when it falls inside what this phase may touch, and otherwise becomes a C- plan change.
+2. Copy any new owner answers from the page into the record, as `references/page.md` says: decisions, check results, notes, and messages. A decision made since the plan was written may change this phase. A check marked "change" for an earlier phase is handled first when it falls inside what this phase may touch, and otherwise becomes a C- plan change. Once the change is made, update the check's "After", set its Decision back to "pending", and empty its Note, so the owner looks at it again.
 3. Confirm every phase under "Depends on" is completed. If one is not, stop and say which.
 4. Make the start checks of `references/git.md`: the working folder, the branch, and no uncommitted changes.
 5. State the model this session is running on and compare it with the phase, and remind the owner of the planned effort, as `references/models-and-effort.md` says. Effort is never checked and never stops a phase.

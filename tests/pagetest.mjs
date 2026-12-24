@@ -36,6 +36,15 @@ const data = fs.readFileSync(path.join(built, 'data.json'), 'utf8').replace(/</g
 // This function runs inside the page, before the page's own script.
 function standIn(refuse) {
   const store = { 'F-007': { note: 'my saved note' }, 'F-008': { note: 'an older note' }, 'Q-001': { note: 'my saved answer' }, 'K-001': { note: 'a check note' } };
+  // Items whose stored answer was copied earlier and whose record has changed since.
+  const D = window.DATA, key = a => JSON.stringify([a.answer || '', a.note || '', a.done == null ? '' : a.done, a.updated || '']);
+  store['F-001'] = { answer: 'approved', updated: '2026-12-01' }; store['K-900'] = { answer: 'change', note: 'make it blue', updated: '2026-12-01' };
+  D.findings.find(f => f.id === 'F-001').decision = 'rejected';
+  D.checks.push(Object.assign({}, D.checks[0], { id: 'K-900', decision: 'pending', note: '' }));
+  D.copied = { 'F-001': key(store['F-001']), 'K-900': key(store['K-900']) };
+  D.changes = [{ id: 'C-901', date: '2026-12-02', by: 'proposed by P03', text: 'Split it. See https://example.com/a-b.', status: 'pending' }];
+  // One hour of work, a night of waiting for the owner, then half an hour.
+  D.log = [['2026-12-01 22:00', 'start'], ['2026-12-01 22:50', 'done'], ['2026-12-01 23:00', 'blocked'], ['2026-12-02 09:00', 'decision'], ['2026-12-02 09:10', 'resumed'], ['2026-12-02 09:40', 'done']].map(l => ({ when: l[0], phase: 'P01', kind: l[1], text: 'x' }));
   const $ = id => document.getElementById(id), seen = {}, wait = ms => new Promise(r => setTimeout(r, ms));
   let tell = () => {};
   const send = () => tell({ metadata: {}, docs: Object.keys(store).map(id => ({ id, data: () => store[id] })) });
@@ -51,12 +60,21 @@ function standIn(refuse) {
     press('F-008', 'approved'); // before the database has answered
     await wait(500);
     seen.shown = [$('note-F-007').value, $('note-Q-001').value, $('note-K-001').value];
-    press('F-007', 'approved'); press('K-001', 'approved');
+    seen.copied = [$('pill-F-001').textContent, $('K-900').dataset.d, $('note-K-900').value];
+    seen.change = [$('pill-C-901').textContent, $('needbox').textContent.includes('1 plan change'), $('c-list').querySelector('a').getAttribute('href')];
+    seen.took = [...$('P01').querySelectorAll('.chip')].map(c => c.textContent).find(t => t.startsWith('Took'));
+    press('F-007', 'approved'); press('K-001', 'approved'); press('C-901', 'approved');
     type('note-F-010', 'typed now');
     $('msg-new').value = 'a message'; $('msg-new').dispatchEvent(new Event('input')); $('msg-save').click();
     await wait(200);
     seen.mark = $('saved-F-010').textContent; seen.pill = $('pill-F-007').textContent; seen.draft = $('note-F-010').value; seen.box = $('msg-new').value;
-    $('f-reco').click(); $('k-all').click();
+    $('k-all').click(); await wait(20);
+    seen.asked = store['K-900'].answer;
+    document.querySelector('#checks .ask .btn').click(); await wait(100);
+    seen.all = store['K-900'].answer;
+    const undo = document.querySelector('#toast button'); if (undo) undo.click(); await wait(100);
+    seen.undone = [store['K-900'].answer, $('K-900').dataset.d];
+    $('f-reco').click(); await wait(20); document.querySelector('#findings .ask .btn').click();
     await wait(200);
     seen.store = store; seen.label = document.querySelector('.chip.kind').offsetHeight;
     const pre = document.createElement('pre'); pre.id = 'SEEN'; pre.textContent = encodeURIComponent(JSON.stringify(seen)); document.body.appendChild(pre);
@@ -87,6 +105,13 @@ same('a typed note is saved and confirmed', [a.mark, a.store['F-010'].note], ['N
 same('accepting every recommendation keeps the owner\'s note', pick(a.store['F-010']), ['approved', 'typed now']);
 same('a sent message is stored and the box is emptied', [Object.keys(a.store).filter(k => k.startsWith('M-')).map(k => a.store[k].note), a.box], [['a message'], '']);
 same('the phase kind is a small label', a.label < 40, true);
+
+same('an answer already copied does not override a newer record', a.copied, ['rejected', 'pending', '']);
+same('an open plan change is shown, counted, and its link works', a.change, ['pending', true, 'https://example.com/a-b']);
+same('a plan change can be approved', a.store['C-901'].answer, 'approved');
+same('time spent waiting for the owner is not counted as work', a.took, 'Took 1 h 30 min');
+same('approving every check asks first', a.asked, 'change');
+same('approving every check can be undone', [a.all, a.undone], ['approved', ['pending', 'pending']]);
 
 const b = visit(true);
 same('a refused save is reported as not saved', b.mark.startsWith('Note not saved.'), true);
