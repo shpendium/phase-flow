@@ -69,10 +69,10 @@ Every idea that changes what users see, and every UI finding rated major or high
 ## Ending the review
 
 1. Set `status: awaiting decisions` in `findings.md`.
-2. Run the check, build and publish the page, and commit the record.
+2. Run the check, build and publish the page, then `save "Plan: review written" --push`.
 3. Close with the report. "What I need from you": decide on each item, on the page or here by ID ("F-003: approve. F-007: defer, after launch"), or in one line, "all as recommended".
 4. Stop. A plan is written only if the owner decides the findings in this session and asks for it.
 
 ## A later round
 
-For a project that has a plan folder, ask in the opening batch whether this is a new round of that plan or a new plan. A new round adds a `## Round N` section to the same `findings.md`, continues the F- and I- numbers, and later the phase numbers in the same `plan.md`. The same page shows every round.
+For a project that has a plan folder, ask in the opening batch whether this is a new round of that plan or a new plan. A new round adds a `## Round N` section to the same `findings.md`, raises `round` at its top, continues the F- and I- numbers, and later the phase numbers in the same `plan.md`. It has a new branch (`git.md`, "Branches"). The same page shows every round.

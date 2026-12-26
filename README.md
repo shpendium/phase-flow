@@ -107,7 +107,7 @@ git -C ~/.claude/skills/phase-flow pull
 
 On Windows PowerShell, use `git -C "$HOME\.claude\skills\phase-flow" pull`.
 
-**Without Git:** download the new `phase-flow.skill` from the latest release and repeat the install step. The script replaces the old version and prints the version it installed.
+**Without Git:** download the new `phase-flow.skill` from the latest release and repeat the install step. On Windows the script checks the new version before it replaces the old one, and keeps that one in `.claude/phase-flow-previous`.
 
 Update between plans and not in the middle of one, so that every phase of a plan runs on the same version. The version is written near the end of `SKILL.md`, and the changes of each version are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -167,7 +167,7 @@ Two cautions:
 | `assets/page/index.html` | The tracker page template |
 | `scripts/` | `check.mjs` validates a record, `record.mjs` changes it, `brief.mjs` prints the part one phase needs, `build.mjs` builds the page and the prompts of the helpers, `answers.mjs` tells which of your answers are new, `times.mjs` compares planned with real times, and `lib.mjs` reads the markdown |
 | `evals/` | Written test cases that describe what the skill must do in a given situation |
-| `tests/` | The automated self-test and the browser test of the tracker page, described below |
+| `tests/` | The automated self-test, the test in a git repository, and the browser test of the tracker page, described below |
 | `docs/guide.md` | The full guide for day-to-day use |
 | `update-phase-flow.ps1` | The Windows installer for the release file |
 
@@ -177,9 +177,10 @@ The guide lists [which file to edit for which change](docs/guide.md#what-to-chan
 
 ```bash
 node tests/selftest.mjs
+node tests/worktest.mjs
 ```
 
-It confirms that the example record passes the checker, that the checker still rejects broken records, that text in the record is read in full, that the page builds, and that the version is the same in every file.
+The first confirms that the example record passes the checker, that the checker still rejects broken records, that text in the record is read in full, that the page builds, and that the version is the same in every file. The second takes copies of the example through a git repository: starting, saving and pushing, a failed check, the release, and a second round.
 
 After a change to the tracker page, also run the browser test. It needs Chrome or Edge, and nothing else:
 
@@ -187,11 +188,11 @@ After a change to the tracker page, also run the browser test. It needs Chrome o
 node tests/pagetest.mjs
 ```
 
-Both tests run on GitHub for every push and pull request, on Linux and on Windows.
+All of them run on GitHub for every push and pull request, on Linux and on Windows.
 
 To publish a new version:
 
-1. Raise the version in `SKILL.md`, in the `skill:` line of the four record files under `assets/`, and in the first paragraph of `docs/guide.md`, and add a line to `CHANGELOG.md`. The self-test fails if they differ.
+1. Raise the version in `SKILL.md`, in the `skill:` line of the four record files under `assets/`, and in the first paragraph of `docs/guide.md`, and add an entry to `CHANGELOG.md`: one line, with the details indented below it. The self-test fails if they differ.
 2. Commit and push to `main`.
 3. Tag the commit and push the tag:
 

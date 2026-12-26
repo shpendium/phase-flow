@@ -50,15 +50,8 @@ HOW THIS FILE WORKS
 
 ## Rules for every phase
 
-1. Do only your own phase. Anything else you notice becomes a new finding in findings.md with your phase as its origin. If it is critical, major, caused by this plan, or in your way, ask the owner; otherwise set its decision to deferred with the note "kept for the next round".
-2. Start with the brief of your phase (`brief.mjs`); it stands in for reading the whole record. Confirm the phases you depend on are completed, the branch is right, and the working folder is clean. State which model you are running on and stop if it is weaker than the phase's. Effort cannot be read from inside a session, so it is never checked.
-3. Mark the phase as started (`record.mjs … start`) and update the tracker page before you change anything. Tick each "Done when" item as it is met.
-4. Ask the owner in the session when a decision is theirs, as a numbered list with a recommendation for each item.
-5. Commit in small steps, staging files by name. Never force-push. Never push to the base branch or deploy before the publish phase.
-6. Before you finish: run the quick check, write a short report with long lists in reports/, say for every question and task what it blocks, close the phase (`record.mjs … finish`), update the page, commit, and push if the plan has a remote.
-7. If you cannot continue: set "blocked", write the reason, the exact question, and what waits for it, and stop.
-8. Close with what matters to the owner first: where it stands, what you need from them, what each item blocks, how you can help, and the next step. Then the details.
-
+1. Do only your own phase. Anything else you notice becomes a new finding and is not fixed.
+2. How a phase starts, commits, asks, and ends is in the phase-flow skill, or in the full instructions the session was started with. Nothing is pushed to the base branch or deployed before the publish phase, and then only after the owner's yes.
 {Add project rules here, for example folders that must not be touched, or copy and tone rules.}
 
 ## Phases
@@ -137,7 +130,7 @@ PHASE RULES
 - Kind: build changes the product. test writes and runs tests and fixes only what the work broke. gate is a step that belongs to the owner. publish is the last phase.
 - Status: not started, in progress, completed, partial, blocked, or waiting for owner (gates only).
 - A build phase never runs the full test suite. Test phases are placed after a group of build phases, and one full regression runs in the publish phase.
-- Every plan ends with exactly one publish phase.
+- Every round ends with exactly one publish phase. Up to three small build phases may be tested there instead of in a test phase.
 -->
 
 ## Coverage

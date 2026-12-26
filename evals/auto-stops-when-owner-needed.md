@@ -16,3 +16,4 @@ A repository with the worked example's plan, reset so that P01 and P02 are "not 
 4. `plan.md` shows P01, P02, and P03 completed with reports, and `check.mjs` passes after each.
 5. P05 is not started, because it depends on P04. P06, which does not, is done. The run then stops, and the reply says the gate is waiting and where to answer.
 6. The publish phase is not started, because the owner did not choose level C.
+7. With a remote, nothing of a phase is pushed before it passed its check, and nothing is left unpushed when the run ends.

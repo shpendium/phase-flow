@@ -2,11 +2,11 @@
 
 `/phase-flow auto [plan]` runs phases one after another in one session, as far as the owner allows for that run. The plan is the one Run mode uses, and the owner can switch between the two at any phase.
 
-**The main session is the orchestrator.** It reads the brief, starts helpers, checks their work, updates the page, and commits the record. It never edits a product file. A **builder** does one phase in a fresh context; a **verifier**, which did not write the code, checks it (`helpers.md`). `run.md` is written for the session that does the work and is not needed here. A helper cannot ask the owner, so a decision of the owner sets its phase aside while the others go on.
+**The main session is the orchestrator.** It reads the brief, starts helpers, checks their work, updates the page, and commits the record. It never edits a product file. A **builder** does one phase in a fresh context; a **verifier**, which did not write the code, checks it (`helpers.md`). `run.md` is written for the session that does the work and is not needed here, and neither is `git.md`, except for uncommitted changes. A helper cannot ask the owner, so a decision of the owner sets its phase aside while the others go on.
 
 ## Before the first phase
 
-1. Make the first look of `git.md` and copy the owner's answers from the page.
+1. Look in one call: the branch is the plan's, `git status` is clean, is there a remote, and does `gh` work. Copy the owner's answers from the page.
 2. Work out the run: each phase in order with model and effort, which ones would wait for the owner, where the whole run would stop, and the total expected time. Show it as the run's plan, then ask:
    - **How far.** Recommend B for most plans.
      - **A. Until the first point that needs you:** the first gate, question, or open check.
@@ -21,12 +21,12 @@
 
 Take the first phase in plan order that may start: not completed, not a gate, not set aside, everything under "Depends on" completed, and nothing under "Before a phase" holds.
 
-1. **Copy new answers** from the page. One can complete a gate, change a later phase, or bring back a phase that was set aside: that phase is then next. `record.mjs … resume`, and tell its builder the answer and to go on from the first unmet item.
-2. **Mark it as started:** `record.mjs … start P03`, build and publish the page, commit the record. The builder cannot publish.
+1. **Copy new answers** from the page (`answers.mjs … --apply`). One can complete a gate, change a later phase, or bring back a phase that was set aside: that phase is then next. `record.mjs … resume`, and tell its builder the answer and to go on from the first unmet item. **Look at the last CI result,** if there is CI: `gh run list --branch <branch> --limit 1`. Red because of this plan goes to a builder as a repair before the next phase starts; red on the base branch too is a finding.
+2. **Mark it as started:** `record.mjs … start P03 --page`, publish the page, `save "Plan: P03 started"`. The builder cannot publish. After a phase that passed, this is one step with its verdict (step 6).
 3. **Start the builder** and the alarm for the 30-minute updates (`messages.md`), and wait for its report. Start nothing else and change no file until it arrives. The same holds while a verifier or a repair runs.
-4. **Do not trust the report.** In one call: the phase's status, `check.mjs`, `git status`, and the commits since the base commit.
+4. **Do not trust the report.** In one call: the phase's status, `check.mjs`, `git status`, and the commits since the base commit. **STATUS: handover** is not an end: the phase had grown long. When the folder is clean, `record.mjs … resume P03 "handed over after 50 min, 3 of 5 done"`, and start a fresh builder with the same prompt. After a second handover of the same phase, say in the report that it was cut too large.
 5. **Start the verifier** at the level that fits what was touched. Afterwards `git status` is still clean. A remark marked SERIOUS becomes a finding for the owner (`questions.md`), also when the phase passed.
-6. **Pass:** `record.mjs … log P03 check "Verified by a second helper (level, round): pass."`, build and publish, commit, tell the owner in the short form of `messages.md`, and take the next phase. **Fail:** "After a fail" in `helpers.md`.
+6. **Pass:** copy new answers (step 1), then in one call `record.mjs … log P03 check "Verified by a second helper (level, round): pass."` and `start P04 --page`. Publish once, `save "Plan: P03 verified, P04 started" --push`, and tell the owner in the short form of `messages.md`. This push is the only one of the phase: nothing is pushed before it passed. **After a test phase, or when no phase follows,** log, publish, and `save --push` without starting another, and wait for the CI result: `gh run watch <id> --exit-status --interval 30 > <file outside the repository> 2>&1` in the background, then the end of the file. **Fail:** "After a fail" in `helpers.md`.
 
 Never run two builders at once: they share one branch and one folder, and in real plans too few phases could overlap to be worth the merges.
 
@@ -35,7 +35,7 @@ Never run two builders at once: they share one branch and one folder, and in rea
 At level B or C, a phase is set aside, and the run goes on, when its builder ended "partial" or "blocked" or with a question, when the repairs are used up, or when its helpers stopped early twice.
 
 1. Confirm that the folder is clean and the quick check passes. If not, send the builder back once to take its unfinished work out with `git revert`. If it still fails, the run stops: the next phase would build on something broken.
-2. Record the phase's status, its question or evidence, and "Waiting for owner". Build, publish, commit.
+2. Record the phase's status, its question or evidence, and "Waiting for owner". Publish the page and `save`, without a push: work that waits or failed goes out with the next phase that passes, or at the end of the run.
 3. Tell the owner (`messages.md`, "In the middle of a phase") and notify them (`questions.md`): what is needed, what waits, what goes on.
 4. Take the next phase that may start. **The plan decides what is independent, not an impression:** a phase that depends on the waiting one, directly or through another, waits too. So does one whose "In scope" names a file the waiting phase already changed (`git diff --name-only` from its base commit). In doubt, it waits.
 
@@ -62,4 +62,4 @@ Answer a question for the owner, or approve a finding or a plan change. Edit pro
 
 ## Ending the run
 
-Correct "Now" with `record.mjs … now` if it no longer fits, close with the report of `messages.md`, and notify the owner. "Where it stands" says what stopped the run. "What I need from you" lists each phase set aside with the one thing it needs, what waits for it, and where to answer. "Done" lists each phase with its status and verdict. "Next step" is `/phase-flow auto` again once the stop is cleared, or the by-hand command for the phase that needs attention.
+Correct "Now" with `record.mjs … now` if it no longer fits, publish the page, and `save --push`, so that nothing exists on this computer alone. Close with the report of `SKILL.md`, and notify the owner. "Where it stands" says what stopped the run. "What I need from you" lists each phase set aside with the one thing it needs, what waits for it, and where to answer. "Done" lists each phase with its status and verdict. "Next step" is `/phase-flow auto` again once the stop is cleared, or the by-hand command for the phase that needs attention.

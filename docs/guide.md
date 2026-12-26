@@ -1,6 +1,6 @@
 # phase-flow guide
 
-Dec 21, 2026 · Shpend Mustafa
+Dec 26, 2026 · Shpend Mustafa
 
 phase-flow is a skill for Claude Code that takes a website or app from a review, or from a list of features you want, to a tested release. It works in short phases, keeps a written record inside the project, and shows progress on a tracker page. This guide describes version 1.1.
 
@@ -44,7 +44,7 @@ The skill is now in the folder `.claude/skills/phase-flow` in your user folder, 
 ### Update
 
 - **With Git:** run `git pull` in the folder `.claude/skills/phase-flow`.
-- **Without Git:** download the new `phase-flow.skill` from the latest release and repeat step 2 or 3. The script replaces the old version and prints the version it installed.
+- **Without Git:** download the new `phase-flow.skill` from the latest release and repeat step 2 or 3. On Windows the script checks the new version before it replaces the old one, and keeps that one in `.claude/phase-flow-previous`.
 
 Update between plans and not in the middle of one, so every phase of a plan runs on the same version.
 
@@ -58,7 +58,7 @@ Update between plans and not in the middle of one, so every phase of a plan runs
 6. **Check.** Every change a visitor can see becomes a card on the page. You mark each one as right or ask for a change.
 7. **Release.** The last phase tests everything once, states what will go live and how to undo it, and waits for your yes.
 
-### Four habits
+### Five habits
 
 - **Answer by number.** A session that needs something from you opens with numbered questions, each with a recommendation. Reply “ok” to accept them all, or “2: no” to change one. The questions are about your product; how the work is organized is settled by the skill and stated in the report.
 - **Say “always” or “never” once.** “Never use Fable” or “always run up to the release” is saved on your computer, in `~/.claude/phase-flow-preferences.md`, and holds for every plan. You can edit that file yourself.
@@ -94,6 +94,7 @@ Claude pays again for everything a session has read, each time it takes a step. 
 - **Long output goes to a file.** A session looks at the end of a test run, and at the failures when there are any.
 - **One command updates the record.** The plan, the log, and the check of both are one step.
 - **Reports are short, lists are separate.** The page shows both; later sessions read only the short part.
+- **Phases are small.** At most five things to finish per phase. In an automatic run, a phase that grows long all the same is handed to a fresh helper.
 
 What you can do: start a fresh conversation for each phase, and choose only the review areas you need.
 
@@ -115,7 +116,7 @@ The page answers two questions first: where the work stands, and what you do nex
 - **Notes save by themselves.** Write in any note field, with or without choosing a button. The page saves it a moment after you stop typing.
 - **The message box takes anything else.** An instruction, a correction, or a new wish goes there. A session records it and shows on the page what it did.
 - **Each open item says what waits for it.** “Get help from Claude” copies a request you can paste in a conversation: Claude then explains the item, prepares what it can, and guides you through the rest.
-- **There is nothing to run afterwards.** Every phase-flow session copies your answers into the record when it starts, while it works, and before it ends. The page shows how many are still waiting.
+- **There is nothing to run afterwards.** Every phase-flow session copies your answers into the record when it starts, with each 30-minute update, and before it ends. The page shows how many are still waiting.
 - **To hand them over at once,** press “Send to Claude now”. It works while the conversation that last updated the page is open, and may ask for your permission the first time. With no conversation open, your answers wait safely on the page.
 - **The newest decision counts.** If you decide the same item on the page and in a conversation, the later one stands, and the log says so.
 
@@ -170,6 +171,18 @@ You are not asked about any of this. Each report says what was used and what it 
 - **A long phase reports every 30 minutes** in the conversation and on the page: how far it is, how long it has run compared with the plan, and that nothing is needed from you. If nothing has moved, it says that too.
 - **Notifications stay rare.** You get one when something needs you, when an automatic run ends, when a release waits for your yes, and once when a phase takes much longer than planned. To change this, say for example “always notify me every hour” or “never send updates”.
 
+### Commits, pushes, tests, and the release
+
+- **One branch per plan.** The branch that is live changes only in the last phase or in a small fix, each time after your yes.
+- **One push per phase,** after the phase passed its check. So the automatic tests on GitHub (CI) and the previews of your host run once per phase, and not for every note in the record.
+- **A failed test run is repaired first,** before the next phase builds on it. When a project runs its tests twice for every push, the plan offers to change that.
+- **The question before the release** says what goes live, how it is undone, and what cannot be undone. Your yes also covers undoing it at once when the check of the live product fails. If you prefer to be asked first, say so.
+- **Each phase can be taken back alone,** also after the release, because the branch is merged as a whole and never squashed.
+
+### Several rounds
+
+A published plan can go on with a new round: `/phase-flow review` or `/phase-flow request`. The page shows all rounds, and each one has its own branch and its own release.
+
 ### Problems found on the way
 
 A session often notices something that is not part of its phase. A serious problem, or one the plan itself caused, is brought to you at once. A small, older one is kept for the next round, so your plan does not grow while it runs. You find these under Findings, marked “Later”, and can approve one sooner.
@@ -223,7 +236,8 @@ The skill is public at `https://github.com/shpendium/phase-flow` and contains no
 | --- | --- |
 | The areas offered in a review, and its helpers | `references/review.md` |
 | How requests are written up | `references/request.md` |
-| Branch names, commit rules, and CI | `references/git.md` |
+| Branch names, pushes, CI, and merges | `references/git.md` |
+| Commit rules and the closing report | `SKILL.md` |
 | What happens once per project: public repositories, a separate folder, no git | `references/git-setup.md` |
 | How a phase starts, works, and ends | `references/run.md`, and the prompts in `scripts/build.mjs` |
 | How the owner's answers and the page are handled | `references/page.md` |
@@ -232,12 +246,12 @@ The skill is public at `https://github.com/shpendium/phase-flow` and contains no
 | How phases are cut, where tests go, and how a plan is checked | `references/plan.md` |
 | What automatic mode may do | `references/auto.md` |
 | How helpers work, and how hard their work is checked | `references/helpers.md`, and the prompts in `scripts/build.mjs` |
-| What sessions tell you, in which order, and how often | `references/messages.md` |
+| Updates during long phases, and help with an open item | `references/messages.md` |
 | What counts as a small fix | `references/fix.md` |
 | The look of the tracker page | `assets/page/index.html` |
 | A field in the record | The template, `scripts/lib.mjs`, `scripts/record.mjs`, and `scripts/check.mjs`, together, and then the example |
 
-Each rule has one home: change it there, and update the test case in `evals/` that describes it. After any change, run `node tests/selftest.mjs` in the repository folder. It must still pass. Then raise the version in `SKILL.md`, in the `skill:` line of the record files under `assets/`, and at the top of this guide, and add a line to `CHANGELOG.md`.
+Each rule has one home: change it there, and update the test case in `evals/` that describes it. After any change, run `node tests/selftest.mjs` and `node tests/worktest.mjs` in the repository folder. Both must still pass. Then raise the version in `SKILL.md`, in the `skill:` line of the record files under `assets/`, and at the top of this guide, and add a line to `CHANGELOG.md`.
 
 ### What not to share by accident
 

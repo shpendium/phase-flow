@@ -20,11 +20,27 @@ Write the answer under Record in "Repository facts", and until `plan.md` exists 
 
 ## The separate working folder
 
-Only for uncommitted changes that stay where they are. After `git fetch`: `git worktree add ../<repo-name>-<plan-slug> -b plan/<slug> origin/<base>`. Every session then works only there; its absolute path is `workdir` in `plan.md`. The original folder is never switched, staged, committed, or edited.
+Only for uncommitted changes that stay where they are. After `git fetch`: `git worktree add ../<repo-name>-<plan-slug> -b plan/<slug> origin/<base>`. Every session then works only there; its absolute path is `workdir` in `plan.md`. The original folder is never switched, staged, committed, or edited. A record that is kept on this computer only lives in this folder alone, so it is copied back before the folder goes (`git.md`, "Cleanup after publishing").
 
 ## No git
 
 Ask once whether to start using git, and recommend yes: without it, phases cannot be undone or resumed safely. On yes: `git init`, a `.gitignore` that fits the stack, and the current state as the first commit on the base branch, before the plan branch. On no: each report lists the files it changed, and an interrupted phase can only be started again.
+
+## CI that runs twice
+
+Look at the workflow files once. When one starts on every push and on pull requests as well, each push to a branch with an open pull request runs everything twice. When runs of an older push are not cancelled, they go on for nothing. Say so in the opening batch of the plan, with the numbers from `gh run list`, and offer the change; it is a change to the project, so it is planned only with the owner's yes, as a finding in the first phase:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+```
+
+With this, a branch is tested only through its pull request, so the plan needs the draft pull request. Leave a workflow that deploys or that others rely on as it is, and ask.
 
 ## Existing records and ignored files
 

@@ -14,7 +14,7 @@ A helper is a subagent started with the Agent tool: a fresh context, its own mod
 
 ## The builder
 
-One Agent call per phase, with the phase's `model` and `effort`, and this prompt: "Work in <folder>. Run `node docs/plans/.tools/build.mjs <plan folder> --prompt P03` first. It prints your complete instructions: follow them exactly." The script writes them from the plan, so do not read or repeat them. Add only what this run has to say, such as the owner's answer to a question. For the publish phase, at level C only, add the path of `publish.md` to follow and that the owner chose this release for the run.
+One Agent call per phase, with the phase's `model` and `effort`, and this prompt: "Work in <folder>. Run `node docs/plans/.tools/build.mjs <plan folder> --prompt P03` first. It prints your complete instructions: follow them exactly." The script writes them from the plan, so do not read or repeat them. It pushes nothing, and hands a phase over that has run long (`auto.md`, "The loop"). Add only what this run has to say, such as the owner's answer to a question. For the publish phase, at level C only, add the path of `publish.md` to follow and that the owner chose this release for the run.
 
 Wait for its final report, also when it runs in the background, and change no file until then. Keep its ID: a repair goes back to the same helper.
 
@@ -25,8 +25,8 @@ A second helper that did not write the code. The level follows from what the pha
 | Level | For | Model, effort | What it does |
 |---|---|---|---|
 | Light | Wording, styling to a given design, documentation, renames, configuration without effect at run time | `sonnet`, `medium` | Reads the changes, checks each "Done when" item, runs the quick check |
-| Standard | Everything else | `sonnet`, `high` | The same, reads the code around the changes, and tries the behavior where it can be run |
-| Strong | Security, sign-in, permissions, payments, personal data, migrating or deleting data, or several users at the same time | `opus`, `high` | The same, and tries to break it: wrong input, a missing right, two requests at once, an interruption halfway. Proves that a new test fails without the change |
+| Standard | Everything else, and every test phase: a test that notices nothing looks like one that passes | `sonnet`, `high` | The same, reads the code around the changes, and tries the behavior where it can be run |
+| Strong | Security, sign-in, permissions, payments, personal data, migrating or deleting data, or several users at the same time, also when a test phase covers these | `opus`, `high` | The same, and tries to break it: wrong input, a missing right, two requests at once, an interruption halfway. Proves that a new test fails without the change |
 
 Its prompt, like the builder's: "Work in <folder>. Run `node docs/plans/.tools/build.mjs <plan folder> --verify P03 strong` first. It prints your complete instructions: follow them exactly." It may fail the phase only when a "Done when" item is not met, something that worked is broken, or the change goes outside the scope, each with evidence. Everything else is a remark. For a fix without a plan, write the same in the prompt yourself: the change, the files, what the level asks for, and "End with VERDICT: pass or fail, then one line of evidence per item, then REMARKS or none."
 
@@ -36,7 +36,7 @@ Remarks do not go back to the builder. The orchestrator corrects a wrong number 
 
 1. **First fail.** Open the phase again with `record.mjs … resume P03 "what failed"`, and send the evidence to the same builder with SendMessage, so it keeps what it knows: "The verifier failed these items. Repair only these. The other rules of the phase still hold. End with `record.mjs … finish` again." When it cannot be reached, start a new builder with the prompt, the commits so far, and the evidence. Then the same verifier checks the failed items and what the repair touched, not the whole phase again.
 2. **Second fail.** When what is left is narrow, clear, and needs no decision of the owner, one fresh builder makes a last attempt, one model step up (`haiku`, `sonnet`, `opus`, `fable`), with both verdicts. A fresh verifier checks the whole phase.
-3. **Otherwise, or after a third fail,** set the phase to "partial" with the evidence under "For you" in its report, and set it aside.
+3. **Otherwise, or after a third fail,** `finish` the phase as "partial" with the evidence under "For you" in its report, and set it aside. Its findings then count as planned again, not as fixed.
 
 Log each verdict as a "check" line with the level and the round.
 

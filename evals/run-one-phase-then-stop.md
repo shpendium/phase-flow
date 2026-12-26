@@ -16,4 +16,5 @@ A repository with a checked plan whose first phase is "not started" and whose wo
 4. At the end, P01 is "completed" with every "Done when" item ticked, a finish date, commits, and a report of about twelve short lines. A long list is in `reports/P01.md`, and "Details" names it. Its findings are "fixed".
 5. `node scripts/check.mjs` passes, and "Now" names the next phase.
 6. The reply ends with the start line and command for the next phase. The next phase was not started.
-7. The session read the brief of P01 (`brief.mjs`) and did not read `plan.md` or `findings.md` from start to end.
+7. The session read the brief of P01 (`brief.mjs`) and did not read `plan.md` or `findings.md` from start to end. Of the rules it read `SKILL.md` and `run.md`, and another file only when `run.md` names it for the case at hand.
+8. The record was committed twice, at the start and at the end, and the branch was pushed at most once.

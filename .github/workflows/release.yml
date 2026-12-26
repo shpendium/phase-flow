@@ -22,6 +22,8 @@ jobs:
       # A release is never published from files that fail the self-test.
       - name: Run the self-test
         run: node tests/selftest.mjs
+      - name: Test the work in a git repository
+        run: node tests/worktest.mjs
       - name: Test the tracker page in a browser
         run: node tests/pagetest.mjs
 
@@ -41,12 +43,12 @@ jobs:
       - name: Build the package
         run: git archive --format=zip --prefix=phase-flow/ -o phase-flow.skill HEAD
 
-      # The release notes are the matching line of the change history.
+      # The release notes are the entry of this version in the change history: its line and the lines indented below it.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          grep "^- ${VERSION} · " CHANGELOG.md | sed 's/^- //' > notes.md
+          awk -v v="- ${VERSION} · " '/^- /{on=(index($0,v)==1); if(on){sub(/^- [^·]*· [^·]*· /,""); print; print ""; next}} on{sub(/^  /,""); print}' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "phase-flow ${VERSION}" > notes.md
           gh release create "$GITHUB_REF_NAME" phase-flow.skill update-phase-flow.ps1 \
             --title "phase-flow ${VERSION}" --notes-file notes.md

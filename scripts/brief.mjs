@@ -48,19 +48,26 @@ if (phase) {
   // A test phase needs what the phases it covers changed; a build phase needs what it stands on.
   say('The phases it depends on', deps.map(p => `- ${p.id} · ${p.title} · ${p.status}${p.commits.length ? ` · commits ${p.commits.join(', ')}` : ''}${p.report ? '\n' + p.report.changed.slice(0, 8).map(c => '  - ' + cut(c, 260)).join('\n') + (p.report.changed.length > 8 || p.report.changed.some(c => c.length > 260) ? `\n  - In full: ${block('plan.md', p.id).where}` : '') : ''}`));
   const mine = F ? F.findings.filter(f => phase.findings.includes(f.id) || f.phase === id) : [];
-  say('Its findings', mine.map(f => { const x = block('findings.md', f.id); return `${x.text}\n(${x.where})\n`; }));
+  // A phase that tests or releases needs what was wrong and what should be true now. The phase that builds needs the whole finding.
+  const short = f => { const x = block('findings.md', f.id); return `### ${f.id} · ${f.title}\n- Where: ${cut(f.where, 300)}${f.phase ? ` · built in ${f.phase}` : ''}${f.decisionNote ? `\n- Decision note: ${f.decisionNote}` : ''}\n- Problem: ${cut(f.problem.replace(/\s+/g, ' '), 350)}\n- Fix: ${cut(f.fix.replace(/\s+/g, ' '), 500)}\n(in full: ${x.where})\n`; };
+  say('Its findings', mine.map(f => { const x = block('findings.md', f.id); return phase.kind !== 'build' && f.phase !== id ? short(f) : `${x.text}\n(${x.where})\n`; }));
   say('Keep as is', F ? dash(F.keep) : []);
   say('Repository facts', dash(P.facts.map(f => `${f[0]}: ${f[1]}`)));
-  say('Rules for every phase', [...P.rules.map((r, i) => `${i + 1}. ${r}`), P.rules.some(r => /read this file/i.test(r)) ? '\nThis brief stands in for "read this file, findings.md, and log.md" in the rules above.' : null]);
-  say('Decisions', dash(P.decisions.map(d => [d.id, d.date, d.text].filter(Boolean).join(' · '))));
+  say('Rules for every phase', [...P.rules.map((r, i) => `${i + 1}. ${r}`), '\nWhere one of these differs from the instructions you were started with, those instructions count. This brief stands in for reading the whole record.']);
   const touches = t => new RegExp(`\\b(${[id, ...phase.findings].join('|')})\\b`).test(t);
+  // A decision that names only other phases or items is shortened. One that names none holds for all of them and stays whole.
+  const elsewhere = d => /\b(P\d{2,}|[FIRKQC]-\d{3})\b/.test(d.text) && !touches(d.text) && !phase.depends.some(x => new RegExp(`\\b${x}\\b`).test(d.text));
+  const far = P.decisions.filter(elsewhere).length;
+  say('Decisions', [...dash(P.decisions.map(d => [d.id, d.date, elsewhere(d) ? cut(d.text, 90) : d.text].filter(Boolean).join(' · '))), far ? `(${far} about other phases may be shortened with "…"; they are whole under "Decisions" in plan.md.)` : null]);
   say('Open, and about this phase', dash([
     ...openQ.filter(q => q.phase === id || touches(q.text + q.blocks)).map(q => `${q.id} · ${q.phase} · ${q.text} · Recommendation: ${q.recommendation} · Blocks: ${q.blocks || 'not said'}`),
     ...openT.filter(t => touches(t.before)).map(t => `${t.id} · ${t.text} · needed before ${t.before}`),
     ...waitC.filter(c => touches(c.text)).map(c => `${c.id} · ${c.text} · pending`),
     ...P.checks.filter(k => k.phase === id || k.decision === 'change').map(k => `${k.id} · ${k.phase} · ${k.title} · ${k.decision}${k.note ? ' · ' + k.note : ''}`)
   ]));
-  say('The other phases', dash(P.phases.filter(p => p !== phase).map(p => `${p.id} · ${p.title} · ${p.kind} · ${p.status}`)));
+  // What comes later is what a session might be tempted to do; what is finished needs only its number.
+  const rest = P.phases.filter(p => p !== phase), over = rest.filter(p => p.status === 'completed');
+  say('The other phases', [...dash(rest.filter(p => p.status !== 'completed').map(p => `${p.id} · ${p.title} · ${p.kind} · ${p.status}${p.depends.includes(id) ? ' · needs this one' : ''}`)), over.length ? `Completed: ${over.map(p => p.id).join(', ')}` : null]);
   say('Log', dash(rec.log.filter(l => l.phase === id).slice(-12).concat(deps.flatMap(p => rec.log.filter(l => l.phase === p.id).slice(-2))).map(line)));
 } else {
   say('Phases', dash(P.phases.map(others)));

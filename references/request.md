@@ -31,7 +31,7 @@ Keep the owner's words in "Request". Do not widen it into what it could become, 
 
 ## Ending
 
-Set `status: awaiting decisions`, run the check, build and publish the page, commit the record, and close with the report. "What I need from you": decide on each request, on the page or here by ID. Name the plan command.
+Set `status: awaiting decisions`, run the check, build and publish the page, `save "Plan: requests written" --push`, and close with the report. "What I need from you": decide on each request, on the page or here by ID. Name the plan command.
 
 ## "Approved as written"
 

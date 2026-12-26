@@ -8,13 +8,29 @@
 //   5. the tracker page builds from the example,
 //   6. the brief, the record tool, and the prompts of the helpers fit the plan,
 //   7. the version is the same everywhere it is written.
-// How the page behaves in a browser is tested by tests/pagetest.mjs.
+// It has three parts that share nothing, so they run at the same time. One alone: node tests/selftest.mjs checker | record | rest
+// How the page behaves in a browser is tested by tests/pagetest.mjs, and the work in a git repository by tests/worktest.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFindings, parsePlan, worked } from '../scripts/lib.mjs';
+import { check } from '../scripts/check.mjs';
+
+const PARTS = ['checker', 'record', 'rest'], part = process.argv[2];
+if (!part) {
+  const all = await Promise.all(PARTS.map(p => new Promise(done => {
+    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), p]); let out = '';
+    c.stdout.on('data', x => { out += x; }); c.stderr.on('data', x => { out += x; }); c.on('close', code => done({ p, code, out }));
+  })));
+  const count = re => all.reduce((n, r) => n + (r.out.match(re) || []).length, 0), good = count(/^ok    /gm), bad = count(/^FAIL  /gm), broken = all.filter(r => r.code !== 0 && !/^FAIL  /m.test(r.out));
+  all.forEach(r => console.log(r.out.replace(/\n+(All \d+ checks passed|\d+ failed, \d+ passed)\s*$/, '')));
+  broken.forEach(r => console.log(`FAIL  the part "${r.p}" ended early`));
+  console.log(bad + broken.length ? `\n${bad + broken.length} failed, ${good} passed` : `\nAll ${good} checks passed`);
+  process.exit(bad + broken.length ? 1 : 0);
+}
+if (!PARTS.includes(part)) { console.error('The parts are: ' + PARTS.join(', ')); process.exit(2); }
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const example = path.join(root, 'assets', 'example');
@@ -24,16 +40,28 @@ const ok = (name, condition, detail = '') => {
   if (condition) { passed++; console.log('ok    ' + name); }
   else { problems.push(name); console.log('FAIL  ' + name + (detail ? '\n      ' + detail : '')); }
 };
-// Run one of the skill's scripts and return its exit code and output.
+// Run one of the skill's scripts and return its exit code and output. The checker is called directly, because starting a
+// program for each of its many cases takes most of the time; the command itself is tested once with a good and once with a broken record.
 const run = (script, args, cwd = root) => {
+  if (script === 'check.mjs') { const { fail, review, counts } = check(args[0]); return { code: fail.length ? 1 : 0, out: [...fail, ...review, fail.length ? '' : `PASS: ${counts}.`].join('\n') }; }
+  return command(script, args, cwd);
+};
+const command = (script, args, cwd = root) => {
   const r = spawnSync(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd, encoding: 'utf8' });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
+if (part === 'checker') {
 // 1. The example is the reference record. If it fails, the templates and the checker disagree.
 const good = run('check.mjs', [example]);
 ok('the example passes the checker', good.code === 0, good.out.trim());
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-flow-command-')); fs.cpSync(example, tmp, { recursive: true });
+  const fine = command('check.mjs', [tmp]), file = path.join(tmp, 'plan.md'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^- Effort:\s*\S+/m, '- Effort: enormous'));
+  const broken = command('check.mjs', [tmp]); fs.rmSync(tmp, { recursive: true, force: true });
+  ok('the checker as a command says pass or fail', fine.code === 0 && /^PASS: /m.test(fine.out) && broken.code === 1 && /^FAIL \(1\)/.test(broken.out), fine.out + broken.out);
+}
 
 // 2. Break a copy of the example in one way at a time. The checker must refuse each one.
 //    A checker that passes everything is worse than no checker, so this is tested as well.
@@ -162,15 +190,17 @@ fs.rmSync(texts, { recursive: true, force: true });
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+}
+
 // The commands that keep the record. One plan is taken through its life, on a copy with Windows line endings.
-{
+if (part === 'record') {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-flow-record-')), dir = path.join(repo, 'docs', 'plans', 'x');
   fs.cpSync(example, dir, { recursive: true });
   for (const f of ['plan.md', 'findings.md', 'log.md']) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r?\n/g, '\r\n'));
   const git = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.autocrlf=false', ...a], { cwd: repo, encoding: 'utf8' }).stdout.trim();
   const rec = (...a) => run('record.mjs', [dir, ...a], repo), P = () => parsePlan(path.join(dir, 'plan.md')), F = () => parseFindings(path.join(dir, 'findings.md')).findings;
-  const by = (L, id) => L.find(x => x.id === id), raw = f => fs.readFileSync(path.join(dir, f), 'utf8'), note = path.join(repo, 'report.txt');
-  git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'Start');
+  const by = (L, id) => L.find(x => x.id === id), raw = f => fs.readFileSync(path.join(dir, f), 'utf8'), note = path.join(repo, '.git', 'report.txt');
+  git('init', '-q', '-b', P().fm.branch); git('add', '.'); git('commit', '-q', '-m', 'Start');
   const same = raw('plan.md') + raw('log.md');
   ok('a wrong command changes nothing', [rec('start', 'P05'), rec('tick', 'P03', '9', 'x'), rec('finish', 'P03', 'completed', note, '--now', 'x'), rec('log', 'P03', 'change', 'x'), rec('fly')].every(r => r.code === 2 && /^Nothing was changed\./.test(r.out)) && raw('plan.md') + raw('log.md') === same);
   const todo = by(P().phases, 'P03').doneWhen.map((d, i) => (d.done ? 0 : i + 1)).filter(Boolean).join(',');
@@ -213,7 +243,7 @@ fs.rmSync(texts, { recursive: true, force: true });
   ok('the brief holds everything about its phase', [ph.goal, ...ph.inScope, ...ph.notIn, ...ph.doneWhen.map(d => d.text), ...own.flatMap(x => [x.title, x.problem, x.fix]), ...P().rules, ...P().facts.map(x => x[1]), ...P().decisions.map(x => x.text)].every(t => brief.includes(t)));
   ok('the brief leaves out the other phases', !brief.includes(by(P().phases, 'P07').goal) && !brief.includes(F().find(x => !ph.findings.includes(x.id) && x.phase !== 'P05').problem));
   const prompt = run('build.mjs', [dir, '--prompt', 'P05'], repo), verify = run('build.mjs', [dir, '--verify', 'P05', 'strong'], repo);
-  ok('the prompt of a builder names its phase, its limits, and the closing lines', prompt.code === 0 && ['brief.mjs', 'finish P05', 'cannot ask the owner', 'git revert', 'STATUS: completed, partial, or blocked'].every(t => prompt.out.includes(t)) && !prompt.out.includes('record.mjs docs/plans/x start'), prompt.out.slice(0, 300));
+  ok('the prompt of a builder names its phase, its limits, and the closing lines', prompt.code === 0 && ['brief.mjs', 'finish P05', 'cannot ask the owner', 'git revert', 'STATUS: completed, partial, blocked, or handover'].every(t => prompt.out.includes(t)) && !prompt.out.includes('record.mjs docs/plans/x start'), prompt.out.slice(0, 300));
   ok('the prompt of a verifier says when a phase may fail', verify.code === 0 && verify.out.includes('try to break it') && verify.out.includes('SERIOUS') && verify.out.includes('VERDICT') && !run('build.mjs', [dir, '--verify', 'P05', 'light'], repo).out.includes('try to break it') && run('build.mjs', [dir, '--verify', 'P05'], repo).code === 2 && run('build.mjs', [dir, '--prompt', 'P99'], repo).code === 2);
   ok('the short overview names every phase and what waits for the owner', P().phases.every(p => all.includes(`${p.id} · ${p.title}`)) && all.includes('Q-002') && all.includes('T-002') && run('brief.mjs', [dir, 'P99']).code === 2);
   // A long list of a report in its own file is read as part of the report, and a missing file is an error.
@@ -222,6 +252,7 @@ fs.rmSync(texts, { recursive: true, force: true });
   fs.rmSync(repo, { recursive: true, force: true, maxRetries: 3 });
 }
 
+if (part === 'rest') {
 // 4. An answer from the page is copied once. Later changes in the record must not be undone by it.
 const inbox = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-flow-answers-'));
 fs.cpSync(example, inbox, { recursive: true });
@@ -289,6 +320,8 @@ for (const f of ['assets/templates/findings.md', 'assets/templates/plan.md', 'as
 
 const guide = (read('docs/guide.md').match(/This guide describes version ([0-9.]*[0-9])/) || [])[1];
 ok('docs/guide.md names version ' + version, guide === version, 'found ' + guide);
+
+}
 
 console.log(problems.length ? `\n${problems.length} failed, ${passed} passed` : `\nAll ${passed} checks passed`);
 process.exit(problems.length ? 1 : 0);

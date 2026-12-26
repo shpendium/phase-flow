@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { readRecord, readCopied } from './lib.mjs';
+import { readRecord, readCopied, copyTools } from './lib.mjs';
 
 const dir = process.argv[2];
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -48,16 +48,17 @@ const QUICK = `the quick check${quick ? ` (${quick})` : ''}. A command in it run
 function fullPrompt(ph, helper) {
   const steps = [
     `Read the brief first: ${tool('brief', ph.id)}\nIt holds the scope, the limits, the "Done when" list, the findings, the facts of the repository, the rules, and the decisions. It stands in for reading plan.md, findings.md, and log.md, which are long: open those only for what the brief does not answer, and only the lines you need. If the command does not work, read the section "${ph.id}" and everything outside "Phases" in ${relDir}/plan.md, and the findings it names in ${relDir}/findings.md.`,
-    !helper && page && `The tracker page is ${page}. If your artifact tools can read its database, copy my new answers first: save its collection "owner" to a file outside the repository, run "${tool('answers', '<file>')}", write what it lists as new into the record, and run it again with --copied.`,
-    helper ? 'The phase is already marked as started. Leave its start date and base commit as they are, publish no page, and copy no answers from it.'
-      : `Before changing anything: confirm that the phases it depends on are completed, the working folder is clean, and the branch is right. Then run "${tool('record', 'start ' + ph.id)}" and update the tracker page.`,
-    `Do only what is in scope. Something else that looks wrong becomes a finding and is not fixed: ${tool('record', 'add F <file>')}. A finding whose evidence is not "confirmed" is reproduced before it is fixed.`,
-    `Each time a "Done when" item is met: ${tool('record', `tick ${ph.id} <number> "what was met"`)}${helper && page ? `\nIf you have an artifact database tool that writes, report it on the tracker page ${page} too: the document live/${ph.id}-<number> with "text" (what was met, one sentence) and "at" (from date -u +%Y-%m-%dT%H:%M:%SZ). Read the version of an existing document before overwriting it. Without such a tool go on and do not mention it.` : ''}`,
-    `Every change a visitor can read or see becomes an owner check: a file that starts with "### K-NEW · ${ph.id} · what changed" and has the bullets Where, Before, After, Look for, Decision: pending, and Note, added with ${tool('record', 'add K <file>')}. If you can take pictures and the change is seen rather than read, take the same part of the screen before and after, with sample data only, save them as pictures/K-<number>-before.png and -after.png in ${relDir}, under 600 KB, and name them in the bullets "Picture before" and "Picture after".`,
+    !helper && page && `The tracker page is ${page}. If your artifact tools can read its database, copy my new answers first: save its collection "owner" (limit 1000) to a file outside the repository, run "${tool('answers', '<file> --apply')}", and do what it lists under TO DO.`,
+    helper ? 'The phase is already marked as started. Leave its start date and base commit as they are, publish no page, and copy no answers from it.' + (ph.kind === 'publish' ? '' : ' Push nothing: that follows once your work is checked.') + ' Items that are ticked already are done: go on from the first one that is not.'
+      : `Then run "${tool('record', 'start ' + ph.id)} --page". It refuses to start on the wrong branch, with uncommitted files, or before the phases this one depends on. Publish the page, and commit the record: ${tool('record', `save "Plan: ${ph.id} started"`)}`,
+    `Do only what is in scope. Something else that looks wrong becomes a finding and is not fixed. A finding whose evidence is not "confirmed" is reproduced before it is fixed.`,
+    `Each time a "Done when" item is met: ${tool('record', `tick ${ph.id} <number> "what was met"`)}${page ? `\nIf you have an artifact database tool that writes, report it on the tracker page ${page} too: the document live/${ph.id}-<number> with "text" (what was met, one sentence) and "at" (from date -u +%Y-%m-%dT%H:%M:%SZ). Read the version of an existing document before overwriting it. Without such a tool go on and do not mention it.` : ''}`,
+    `Every change a visitor can read or see becomes an owner check: fill in the form that ${tool('record', 'form K')} prints, in a file, and add it with ${tool('record', 'add K <file>')}. The same way "form F" and "add F" write a finding. If you can take pictures and the change is seen rather than read, take the same part of the screen before and after, with sample data only, save them as pictures/K-<number>-before.png and -after.png in ${relDir}, under 600 KB, and name them in the bullets "Picture before" and "Picture after".`,
     `Commit in small steps, staging files by name. Never force-push${ph.kind === 'publish' ? ('. Merge, push to the base branch, and deploy only ' + (helper ? 'when the session that started you wrote that the owner chose this for the run, and nothing failed' : 'after my clear yes in this phase, once I have read exactly what goes live and how it can be undone')) : ', never push to the base branch, and never deploy'}. No commit message describes a security problem that is not yet released, only what was tightened.`,
     helper ? `You cannot ask the owner. A decision that is theirs becomes a question: ${tool('record', `add Q "${ph.id} · the question · Recommendation: … · Blocks: …"`)}. Finish what it does not touch, end the phase as blocked or partial, and stop. New wording is not such a decision: choose the best and add an owner check.`
       : 'Ask me right away, as a numbered list with a recommendation for each item and what it blocks, when a decision is mine. When the phase takes long, tell me about every 30 minutes how far it is and that nothing is needed from me.',
-    `At the end run ${QUICK} Then write the report into a file outside the repository, with these bullets: "- What changed:", "- Numbers:", "- Checks:", "- For you:", "- Details:", "- Next:", each with short indented bullets, about twelve lines in all, everything measured. A longer list goes into ${relDir}/reports/${ph.id}.md, one item per line, and "- Details: reports/${ph.id}.md" names it. Then run: ${tool('record', `finish ${ph.id} completed <file> --now "where the plan stands" --waiting "what the owner must do, or none"`)}. Use partial or blocked, with the reason, when items are not met. Commit the record${/^yes$/i.test(fm.remote || '') ? ' and push the branch' : ''}.`,
+    `At the end run ${QUICK} Then write the report into a file outside the repository, in the form that ${tool('record', 'form report')} prints: about twelve short lines in all, everything measured. A longer list goes into ${relDir}/reports/${ph.id}.md, one item per line, and "- Details: reports/${ph.id}.md" names it. Then run: ${tool('record', `finish ${ph.id} completed <file> --now "where the plan stands" --waiting "what the owner must do, or none"`)}. Use partial or blocked, with the reason, when items are not met. Commit the record: ${tool('record', `save "Plan: ${ph.id} completed"${!helper && /^yes$/i.test(fm.remote || '') ? ' --push' : ''}`)}.`,
+    helper && 'Hand over a long phase. When "tick" says that more than 45 minutes have passed since the phase was taken up, and two or more items are still open: commit what is finished, leave the folder clean and the quick check passing, do not run "finish", and end with STATUS: handover. A fresh helper goes on from the first open item. A session that has grown long costs more with every step.',
     helper && 'However the phase ends, leave the folder clean and the quick check passing. If unfinished work breaks it, take that part back with git revert, name the commits in the report, and end the phase as partial.'
   ].filter(Boolean);
   return [
@@ -66,9 +67,9 @@ function fullPrompt(ph, helper) {
     helper ? 'The session that started you set your model and effort. Do not state, check, or guess your effort level, and never stop because of it, whatever the plan says about effort. Start no helpers.'
       : `This phase is planned for the model "${ph.model}" at effort "${ph.effort}". Say which model you are running on; if it is weaker, stop and tell me. You cannot read your own effort level, so do not check it or stop because of it, whatever the plan's rules say about effort.`,
     '', `Goal: ${ph.goal}`, '', ...steps.map((t, i) => `${i + 1}. ${t}`), '', SMALL, '',
-    `The record tool checks the record and says what fails; run it without a command to see all its commands.${helper ? '' : ` To update the page: run "${tool('build')}", publish .phase-flow/${planName}/index.html and data.json to the tracker page with your artifact tools, then run "node ${toolsRel}/build.mjs --clean". If you cannot publish, say so in your last message.`}`,
+    `The record tool checks the record and says what fails; run it without a command to see all its commands.${helper ? '' : ` Any command that changes the record builds the page too with --page. Update it when the phase starts, when it is blocked, and when it ends: publish .phase-flow/${planName}/data.json to the tracker page with your artifact tools, then "save" the record, which also deletes the built page. If you cannot publish, say so in your last message.`}`,
     '',
-    helper ? 'End with exactly this. STATUS: completed, partial, or blocked. SUMMARY: three sentences at most. COMMITS: hashes or none. QUESTIONS: the exact questions for the owner, or none. NEW FINDINGS: IDs or none.'
+    helper ? 'End with exactly this. STATUS: completed, partial, blocked, or handover. SUMMARY: three sentences at most. COMMITS: hashes or none. QUESTIONS: the exact questions for the owner, or none. NEW FINDINGS: IDs or none.'
       : 'Your last message tells me, in this order and in plain words: where it stands; what you need from me, with your recommendation and what each item blocks; what goes on without it; what you could do or prepare for me; and the one next step. The details come after that. Do not start the next phase.'
   ].join('\n').replace(/\n{3,}/g, '\n\n');
 }
@@ -93,15 +94,10 @@ const verifyPrompt = (ph, level) => [
 const SMALL = 'Keep what you read small. Search first and read only the lines you need; read a file once. Run a short check plainly, exactly as the plan writes it. Send the output of a test suite, a build, or another command that prints a lot to a file outside the repository and look at its end, for example `npm test > /tmp/t.txt 2>&1; echo "exit $?"; tail -n 15 /tmp/t.txt`; when it fails, search that file for the failures. If a command written like that is refused, run it plainly: a check is never left out for this. Look at `git diff --stat` before a diff. This is about output only: run every check the phase asks for, and read whatever you need to be sure.';
 
 // The plan's own copy of the tools. It lets a session where the skill did not load still check the record
-// and rebuild the page. The skill refreshes it on every build, so it never falls behind.
+// and rebuild the page. The skill refreshes it when a phase starts and on every build, so it never falls behind.
 const toolsDir = path.join(path.dirname(path.resolve(dir)), '.tools');
 const toolsRel = path.relative(process.cwd(), toolsDir).split(path.sep).join('/');
-// The skill's own example needs no copy.
-if (inSkill && path.dirname(path.resolve(dir)) !== path.resolve(here, '..', 'assets')) {
-  fs.mkdirSync(toolsDir, { recursive: true });
-  for (const f of ['lib.mjs', 'build.mjs', 'check.mjs', 'answers.mjs', 'times.mjs', 'brief.mjs', 'record.mjs']) fs.copyFileSync(path.join(here, f), path.join(toolsDir, f));
-  fs.copyFileSync(path.join(here, '..', 'assets', 'page', 'index.html'), path.join(toolsDir, 'index.html'));
-}
+copyTools(dir);
 
 // The prompts of the helpers, printed for the helper itself: node build.mjs <plan folder> --prompt P03
 //                                                           node build.mjs <plan folder> --verify P03 light|standard|strong

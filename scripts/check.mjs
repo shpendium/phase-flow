@@ -88,13 +88,23 @@ export function check(dir) {
       // An automatic run goes on past a waiting phase only with phases that do not depend on it, so each dependency must be a real one.
       if (p.kind === 'build' && p.status === 'not started') for (const d of p.depends) if ((byId.get(d) || {}).kind === 'test') review.push(`${at}: a build phase depends on the test phase ${d}. Keep that only if what the tests find could change this phase's work.`);
       if (!p.expected && p.status === 'not started') review.push(`${at}: no expected time. scripts/times.mjs says how long similar phases really took.`);
+      const steps = p.doneWhen.filter(d => !/quick check/i.test(d.text)).length;
+      if (/^(build|test)$/.test(p.kind) && p.status === 'not started' && steps > 5) review.push(`${at}: ${steps} "Done when" items beside the quick check. More than five make a long session, and that is what costs most. Split it.`);
       if (p.findings.length > 6) review.push(`${at}: covers ${p.findings.length} findings. Consider splitting it.`);
     });
     // The shape of the whole plan.
-    const kinds = P.phases.map(p => p.kind);
-    if (kinds.filter(k => k === 'publish').length !== 1) fail.push('plan.md: a plan has exactly one publish phase.');
-    else if (kinds[kinds.length - 1] !== 'publish') fail.push('plan.md: the publish phase is the last phase.');
-    if (kinds.includes('build') && !kinds.includes('test')) fail.push('plan.md: build phases exist but no test phase.');
+    // A plan can have several rounds. Each one ends with its own publish phase, and an earlier round is published before the next begins.
+    const releases = P.phases.filter(p => p.kind === 'publish'), round = Number(P.fm.round) || 1;
+    if (!releases.length) fail.push('plan.md: a plan has a publish phase.');
+    else if (P.phases[P.phases.length - 1].kind !== 'publish') fail.push('plan.md: the publish phase is the last phase.');
+    if (releases.length > round) fail.push(`plan.md: ${releases.length} publish phases in round ${round}. Each round has exactly one, at its end; "round" at the top says which one this is.`);
+    for (const p of releases.slice(0, -1)) if (p.status !== 'completed') fail.push(`${p.id}: phases follow this publish phase, so it has to be completed.`);
+    const rounds = [[]]; for (const p of P.phases) { rounds[rounds.length - 1].push(p); if (p.kind === 'publish') rounds.push([]); }
+    for (const part of rounds) {
+      const builds = part.filter(p => p.kind === 'build'); if (!builds.length || part.some(p => p.kind === 'test')) continue;
+      if (builds.length > 3) fail.push(`plan.md: ${builds.length} build phases (${builds.map(p => p.id).join(', ')}) and no test phase. Only up to three small ones are tested in the publish phase.`);
+      else { const risky = builds.filter(p => p.status === 'not started' && /^(opus|fable)$/.test(p.model) && /^(high|xhigh|max)$/.test(p.effort)); if (risky.length) review.push(`${risky.map(p => p.id).join(', ')}: no test phase follows, and the model says that the work is not small. Add one unless a mistake here would be harmless.`); }
+    }
     if (P.phases.filter(p => p.status === 'in progress').length > 1) fail.push('plan.md: more than one phase is in progress.');
     if (P.now.next && !/^none$/i.test(P.now.next) && !byId.has(P.now.next)) fail.push(`plan.md: Now names ${P.now.next} as next, which does not exist.`);
     for (const c of P.coverage) one(c.status, ITEM_STATUS, `Coverage ${c.id} Status`);
@@ -135,6 +145,7 @@ export function check(dir) {
       if (!q.recommendation) fail.push(`${q.id}: a question to the owner carries a recommendation.`);
       if (!q.answer && !q.blocks) review.push(`${q.id}: an open question says what it blocks. Add "Blocks:" before "Answer:".`);
     }
+    for (const m of P.messages) if (!m.handled) review.push(`${m.id}: a message of the owner with nothing after "Handled:". Say what was done with it.`);
     for (const t of P.tasks.filter(t => !t.done)) {
       const missing = [!t.before && '"Needed before:"', !t.help && '"Claude can:"'].filter(Boolean);
       if (missing.length) review.push(`${t.id}: an open task says when it is needed and how Claude can help. Add ${missing.join(' and ')}.`);

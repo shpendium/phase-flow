@@ -18,7 +18,7 @@ The phase's brief (`brief.mjs … P03`): its base commit, the "Done when" list w
   3. Stop, when they are outside the scope: they may belong to other work.
 - **The log shows a push or a deploy with no result:** check the remote. Never repeat a step that may already have happened.
 
-Then `record.mjs … resume P03 "what was found and chosen"`. It keeps the base commit and the start date. Name the resume date in the report. The phase goes on and ends under the normal rules.
+Then `record.mjs … resume P03 "what was found and chosen" --page`, publish the page, and go on as `run.md` says. It keeps the base commit and the start date. Name the resume date in the report. The phase goes on and ends under the normal rules.
 
 ## States that look similar
 

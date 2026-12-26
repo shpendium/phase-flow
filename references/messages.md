@@ -1,31 +1,6 @@
 # Messages to the owner
 
-The owner should never have to ask "what do I do now?", "what does this hold up?", or "can you do that for me?". Write in plain words. An ID never stands alone: not "K-014 to K-024" but "the 11 changed texts (K-014 to K-024)".
-
-## The closing report
-
-Every mode ends with it. What the owner has to act on comes first and fits on one screen. Leave out empty parts, except the first two.
-
-1. **Where it stands.** One or two sentences: "P20 is partly done, 8 of 9. It needs two answers from you."
-2. **What I need from you.** Numbered, the item that holds up most first, each as "One open item" says. Or: "Nothing is needed from you."
-3. **Can wait.** What is open and blocks nothing yet, grouped in one or two lines, with when it is needed: "The 20 changed texts to check, before the release (P14)."
-4. **What waits, and what goes on.** Only when something is held up.
-5. **How I can help.** Up to three offers that fit the items above and that this session may really do.
-6. **Next step.** One thing. When an answer comes first, say what to reply and what happens then. Then the command that follows, with the model and effort, and whether it needs a new session.
-
-Below a line, the details, short:
-
-7. **Done.** One to three sentences, or one line per phase after an automatic run.
-8. **Numbers.** Measured, never estimated.
-9. **Chosen.** Every value chosen and not given, with the alternative.
-10. **Deviations.** Every departure from this skill or the scope, with the reason. One the owner may want to undo is also named above.
-11. **Check.** One line: `check.mjs` passed, review points kept and why, tracker page updated yes or no, and how many helpers ran for what.
-
-When the message asks for an approval, its last paragraph is that question, naming each thing in plain words.
-
-## One open item
-
-Two to four lines: **what** is asked, with its ID, and where to do it; **the recommendation** and why, for a decision; **what it blocks**, from the record, where "Nothing, but …" is a valid answer; and **who can do it**, when it is more than an answer. An owner check blocks the release. With more than five items, list the five that hold up most and say where the others are.
+The owner should never have to ask "what do I do now?", "what does this hold up?", or "can you do that for me?". The closing report and how an open item is written are in `SKILL.md`, "Step 4".
 
 ## What Claude can do for the owner
 
@@ -60,6 +35,6 @@ What was recorded, with its ID; what can go on now; what still waits, or "Nothin
 - **On the page too:** the same sentence as the document `live/<phase>-now` (`page.md`). No log line, no file changed.
 - **Past one and a half times the expected time:** say so, and notify the owner once (`questions.md`).
 
-**By hand:** at the end of a step, read the clock and write the update when it is due. Run commands of many minutes in the background. **Automatic:** together with the helper, start a background command that only waits (`sleep 1800`); when it ends, look, write, and start the next. Stop it when the helper reports. Where nothing can run in the background, say in the opening batch that there will be no updates.
+**By hand:** at the end of a step, read the clock and write the update when it is due; copy new answers from the page with it. Run commands of many minutes in the background. **Automatic:** together with the helper, start a background command that only waits (`sleep 1800`); when it ends, look, write, and start the next. Stop it when the helper reports. Where nothing can run in the background, say in the opening batch that there will be no updates.
 
 At the start of a phase expected to take over 30 minutes, say in one line that updates will come and that the owner can leave.

@@ -3,6 +3,7 @@
 // No dependencies, so it runs on any machine that has Node 18 or later.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Read a text file with Unix line endings, or null when it does not exist.
 export function read(file) {
@@ -249,4 +250,18 @@ export function readRecord(dir) {
   return {
     dir, findings: parseFindings(path.join(dir, 'findings.md')), plan: parsePlan(path.join(dir, 'plan.md')), log: parseLog(path.join(dir, 'log.md'))
   };
+}
+
+// The plan's own copy of the scripts, in .tools beside the plan folders. The helpers of an automatic run work from it,
+// so it has to be there when a phase starts, also where no page can be built or published.
+// Run from that copy itself this does nothing, and the skill's own example needs none.
+export function copyTools(dir) {
+  const here = path.dirname(fileURLToPath(import.meta.url)), assets = path.resolve(here, '..', 'assets'), plans = path.dirname(path.resolve(dir));
+  if (!fs.existsSync(path.join(assets, 'page', 'index.html')) || plans === assets) return;
+  const to = path.join(plans, '.tools');
+  fs.mkdirSync(path.join(to, 'templates'), { recursive: true });
+  // The templates go with it, because "record.mjs … form" prints the empty forms from them.
+  for (const f of ['plan.md', 'findings.md']) fs.copyFileSync(path.join(assets, 'templates', f), path.join(to, 'templates', f));
+  for (const f of ['lib.mjs', 'build.mjs', 'check.mjs', 'answers.mjs', 'times.mjs', 'brief.mjs', 'record.mjs']) fs.copyFileSync(path.join(here, f), path.join(to, f));
+  fs.copyFileSync(path.join(assets, 'page', 'index.html'), path.join(to, 'index.html'));
 }

@@ -2,7 +2,7 @@
 
 ## The opening batch
 
-One numbered list of everything the mode needs, before anything is produced. A mode that needs nothing says so in one line and starts; Status asks nothing. Ask about the product: what is built, what it says, what it costs, how far to go. How the work is organized is settled by these files: do it, and state it in the report.
+One numbered list of everything the mode needs, before anything is produced. A mode that needs nothing says so in one line and starts. Ask about the product: what is built, what it says, what it costs, how far to go. How the work is organized is settled by these files: do it, and state it in the report.
 
 Each item: the question in one or two sentences; a recommendation with its reason in a few words, or why there is none; and lettered options where there is a choice. Close with: "Reply with the numbers you want to change, or 'ok' to accept every recommendation."
 

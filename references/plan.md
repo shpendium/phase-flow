@@ -4,7 +4,7 @@ Plan mode turns approved findings into phases. It writes `plan.md` and changes n
 
 ## Before planning
 
-1. **Copy the owner's decisions** from the page (`page.md`) and the conversation into each finding: Decision, and the date and note in "Decision note".
+1. **Copy the owner's decisions** from the page (`page.md`), and those from the conversation with `set F-007 Decision approved "Decision note" "date · note"`.
 2. **Settle what is not decided.** Items "pending" or marked "discuss" go into the opening batch: decide now, or leave out of this plan. For "discuss", answer the owner's question first. Nothing pending is planned.
 3. **Learn the repository.** Fill "Repository facts" from the repository itself: stack, install, build, the quick check, test commands and how long the full suite takes, what deploys the product, commit style, platform, and existing records. Ask only for what cannot be found.
 
@@ -12,14 +12,14 @@ Plan mode turns approved findings into phases. It writes `plan.md` and changes n
 
 1. **Undecided items:** decide now, or leave out.
 2. **Product choices the approved items leave open:** a rule the product follows, wording users read, which mock-up option, a running cost, data that may change. These matter most. Collect them by reading every approved item against the code, so that no phase has to stop for one later.
-3. **The draft pull request,** where `git.md` calls for one.
+3. **The draft pull request,** where `git.md` calls for one, and CI that runs twice (`git-setup.md`).
 4. **What the repository leaves open** and the work cannot do without.
 
-How the work is delivered is not asked. Write one **delivery line** under Decisions, as chosen by the session, and repeat it in the report: "One branch `plan/x`; small commits per phase; a push after every session; CI takes about 4 minutes; merging to main deploys through Netlify, and only in the last phase, after your yes."
+How the work is delivered is not asked. Write one **delivery line** under Decisions, as chosen by the session, and repeat it in the report: "One branch `plan/x`; small commits; one push per phase, which starts CI for about 4 minutes; merging to main deploys through Netlify, and only in the last phase, after your yes."
 
 ## Cutting the work into phases
 
-- **One fresh session each:** roughly one concern, a handful of files, and at most six findings. Split a phase that would touch many files or run many long commands: everything a session has read is paid for again with every later step. Join very small ones that belong together, because each phase also costs a start and a check.
+- **One fresh session each, and a short one:** one concern, a handful of files, at most six findings, and at most five "Done when" items beside the quick check. Size is what costs most: everything a session has read is paid for again with every later step, and in measured plans the third of the helpers that grew largest made two thirds of the price. Split a phase that would touch many files or run many long commands. Join very small ones that belong together, because each phase also costs a start and a check.
 - **Order** by dependency, then risk: what others build on, and what could force a redesign, comes early.
 - **"Depends on" holds real dependencies only:** the phase needs the other's result, or both change the same files. Coming later is not a dependency, and neither is a test phase in between, unless what it finds could change this phase's work. An automatic run goes on with whatever does not depend on a waiting phase, so a needless dependency can stop a night's work.
 - **Group by files.** Two phases should not rework the same files. If they must, the later depends on the earlier.
@@ -32,7 +32,8 @@ How the work is delivered is not asked. Write one **delivery line** under Decisi
 ## Testing
 
 - **Build phases** run the quick check only.
-- **Test phases** come after two to four build phases, or straight after a single risky one. A test phase names the phases it covers, writes the missing checks, runs those areas, and fixes only what those phases broke.
+- **A small plan needs none.** With up to three build phases, none of them risky (sign-in, permissions, payments, personal data, stored data, many users at once), the publish phase proves them: "Tested in" names it, and its "Done when" list says what is proved.
+- **Test phases** otherwise come after two to four build phases, or straight after a single risky one. A test phase names the phases it covers, writes the missing checks, runs those areas, and fixes only what those phases broke.
 - **The full suite runs once,** in the publish phase.
 - **A project with no tests** still gets test phases: by hand against each "Done when" list, at phone and desktop width where the work is visible, with a record of what was checked. Propose adding checks as a finding; add no test framework unasked.
 
@@ -52,7 +53,8 @@ Every phase except gates has both.
 
 ## The rest of the plan
 
-- **The last phase** is exactly one publish phase; `publish.md` holds what it contains.
+- **The last phase** of a round is exactly one publish phase; `publish.md` holds what it contains.
+- **A later round** of a published plan goes on in the same `plan.md`: `set plan round 2`, status "planned", the new branch (`git.md`, "Branches"), and the new phases after the last one, with their own publish phase at the end. The finished phases stay as they are.
 - **Model and effort** come from `models-and-effort.md`: the alias and, in parentheses, what it resolves to today.
 - **Coverage:** one row per approved item with its phase and the test phase that verifies it; deferred and rejected IDs beneath. Write each finding's phase into `findings.md` and set its status to "planned". Nothing approved may be missing.
 
@@ -61,7 +63,7 @@ Every phase except gates has both.
 1. Findings that came up while planning go into `findings.md` before `plan.md` is written, so that their numbers are settled.
 2. Write "Now": what the plan is, the first phase, and what waits for the owner. Add owner tasks as T- items with the phase that needs each.
 3. Set `status: planned` in both files.
-4. Run the check until it passes and decide each review point. Start the plan checker where it is called for, and correct the plan. Build and publish the page, and commit the record.
+4. Run the check until it passes and decide each review point. Start the plan checker where it is called for, and correct the plan. Build and publish the page, then `save "Plan: written" --push`.
 5. Open the draft pull request, where `git.md` calls for it.
 6. Close with the report. "Numbers" has the phase count by kind and the total expected time; "Next step" the start line and command of the first phase.
 
@@ -79,8 +81,8 @@ The owner may change anything at any time: apply it, renumber nothing, and recor
 
 **An item approved after the plan was written** needs a place in it, and its approval covers that: do not ask a second time. Whichever session copies the approval, Status included, gives it one, unless another session is running a phase:
 
-- Put it into a phase that has not started and already changes the same files, if that phase stays at six findings or fewer. Otherwise write one new phase.
-- Name the test phase that covers it, add its Coverage row, and record a C- item with the status "approved" and the owner's approval as the reason. The report says where it went.
+- Choose a phase that has not started and already changes the same files, if that phase stays small enough. Otherwise write one new phase before the publish phase.
+- `record.mjs … place F-007 P05 P07` names its phase and the one that tests it in every place, with the approved C- item. Then write its work into "In scope" and "Done when" of the phase with `replace`. The report says where it went.
 - Propose the C- item as "pending" instead, naming the item's ID, when the item needs more than one phase, would undo or repeat finished work, or conflicts with a decision. The check accepts an approved item without a phase only while such a proposal waits.
 
 A session that finds a later phase is wrong proposes a C- item with the reason and waits for the owner's approval before that phase starts. A new phase takes the next free number and says where it runs through "Depends on": numbers are names, not an order.

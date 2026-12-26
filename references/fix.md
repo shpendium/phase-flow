@@ -20,9 +20,9 @@ When one is not true, say which in one line, change nothing, and offer `/phase-f
 3. **See the problem before changing it.** Reproduce a bug. If it cannot be reproduced, say so and change nothing.
 4. **Make the change** and nothing beside it. Where the project has tests for that area, add one that fails without the change, and run that area's tests. Run the quick check. Something else that looks wrong is named in the report and left alone.
 5. **Have it checked** by a verifier (`helpers.md`): light for wording and styling, standard for everything else.
-6. **Write one line** at the end of `docs/plans/fixes.md`, newest last, and commit it with the change: `- 2026-12-24 · {what was wrong and what is true now} · Undo: revert "{commit message}"`. A missing file starts with the heading `# Small fixes`. When this is the first file in `docs/plans/`, read "What the product deploys" and "A public repository" in `git-setup.md` first.
-7. **Ask for the yes to release.** Show the change before and after, the files, what goes live, how to undo it, and that the branch and the separate folder are then deleted. Nothing is merged or deployed without a clear yes.
-8. **Release and look at it live,** as steps 6 and 7 of `publish.md` say, with the CI rules of `git.md`. Then delete the branch and the folder.
+6. **Write one line** at the end of `docs/plans/fixes.md`, newest last, and commit it with the change: `- 2026-12-24 · {what was wrong and what is true now} · Undo: revert "{commit message}"`. A missing file starts with the heading `# Small fixes`. When this is the first file in `docs/plans/`, read "What the product deploys" and "A public repository" in `git-setup.md` first. When git ignores `docs/plans/`, because the record is kept on this computer only, write the line into the file in the project's main folder, do not commit it, and never force it in.
+7. **Ask for the yes to release.** Show the change before and after, the files, what goes live, how to undo it, that it is undone at once if the live check fails, and that the branch and the separate folder are then deleted. Nothing is merged or deployed without a clear yes.
+8. **Release and look at it live,** as the steps "Release" and "Check the live product" of `publish.md` say, with the CI rules of `git.md`. When it fails there, follow "If the live check fails" in `publish.md`. Then delete the branch and the folder.
 
 On a no, leave the branch as it is and say how to release or drop it later.
 
