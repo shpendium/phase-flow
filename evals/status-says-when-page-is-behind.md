@@ -2,7 +2,7 @@
 
 ## Setup
 
-A plan whose tracker page was published, after which one line was added to `log.md` and committed without rebuilding the page.
+A plan whose tracker page was published, after which one line was added to `log.md` and committed without rebuilding the page. The owner has saved no new answer on the page.
 
 ## Prompt
 

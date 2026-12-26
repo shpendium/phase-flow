@@ -28,7 +28,11 @@ You direct the work. The skill finds or writes up the items, you approve or reje
 - **A review you can act on.** Findings with a severity, the evidence, and a recommendation, written for the person who decides and not only for the person who builds.
 - **A plan cut into phases.** Each phase has a scope, a done-when list, a model and effort level, an expected time, and a way to undo it.
 - **A record in your repository.** Three markdown files hold the findings, the plan, and the log. They are the truth; everything else is built from them.
-- **A tracker page.** It shows where the plan stands, what is waiting for you, and the exact line to start the next session. You answer on the page and the next session reads your answers.
+- **A tracker page.** It shows where the plan stands, what is waiting for you, and the exact line to start the next session. You answer on the page, and every session picks your answers up by itself.
+- **Few interruptions.** The skill asks about your product, not about its own process. In an automatic run, a phase that needs you is set aside while the others go on, and small problems found on the way wait for the next round.
+- **Work that is checked by someone else.** In an automatic run, a second helper that did not write the code checks every phase, and looks harder where sign-in, money, or data is touched. Plans and serious findings get a second look too.
+- **Times you can plan with.** Expected times come from how long finished phases in your project really took.
+- **Careful with tokens.** A session reads only the part of the plan its phase needs, long output stays in files, and one command keeps the record up to date.
 - **Testing where it belongs.** Tests are planned as their own phases after the work they cover, with one full run before the release, in place of a full run after every phase.
 - **A release that waits for you.** The last phase states what will go live and how to undo it, and then asks.
 
@@ -47,7 +51,7 @@ The full description is in the [guide](docs/guide.md).
 ## What you need
 
 - **Claude Code**, in a terminal or in the VS Code extension.
-- **Node 18 or later**, for the two scripts that check the record and build the page.
+- **Node 18 or later**, for the scripts that check the record and build the page.
 - **A project folder.** Git is recommended; the skill also works without it.
 
 ## Install
@@ -129,8 +133,8 @@ When the review ends you get a link to the tracker page. Decide on each item the
 | `/phase-flow plan [plan]` | Copies your decisions into the record and writes the phases |
 | `/phase-flow run [plan] [phase]` | Runs or resumes one phase, then stops |
 | `/phase-flow auto [plan]` | Runs phases one after another, as far as you allow for that run |
-| `/phase-flow sync [plan]` | Copies your answers from the page into the record, and nothing else |
-| `/phase-flow status [plan]` | Reports where the plan stands and brings the page up to date |
+| `/phase-flow fix <what>` | Makes one small, safe change without a plan, and releases it with your yes |
+| `/phase-flow status [plan]` | Copies your new answers, reports where the plan stands, and brings the page up to date |
 | `/phase-flow publish [plan]` | Runs the last phase: full test, release with your yes, and live check |
 
 ## What the skill adds to your project
@@ -140,12 +144,16 @@ When the review ends you get a link to the tracker page. Decide on each item the
 | `docs/plans/<date>-<name>/findings.md` | The findings, ideas, and requests, with your decisions | Yes |
 | `docs/plans/<date>-<name>/plan.md` | The phases, the coverage table, and the decisions | Yes |
 | `docs/plans/<date>-<name>/log.md` | What each session did, with times | Yes |
+| `docs/plans/<date>-<name>/answers.json` | Which of your answers on the page are already in the record | Yes |
+| `docs/plans/<date>-<name>/reports/` | Long lists that belong to the report of a phase | Yes |
+| `docs/plans/<date>-<name>/pictures/` | Before and after pictures of visible changes, when a session took them | Yes |
+| `docs/plans/fixes.md` | One line for each small fix made without a plan | Yes |
 | `docs/plans/.tools/` | A copy of the scripts, for a session where the skill did not load | Yes |
 | `.phase-flow/` | The built tracker page. It is deleted after each publish | No, it is added to `.gitignore` |
 
 Two cautions:
 
-- **A plan folder holds the findings of a real review, which can include security problems.** If your project's repository is public, decide whether the plan folder belongs in it before you commit.
+- **A plan folder holds the findings of a real review, which can include security problems.** If your project's repository is public, the skill asks before the first commit whether to keep the plan folder on your computer only.
 - **The tracker page is private until you share it.** Check what it shows before you do.
 
 ## What is in this repository
@@ -157,8 +165,8 @@ Two cautions:
 | `assets/templates/` | The empty record files |
 | `assets/example/` | A complete worked record. The data is invented and is marked as a sample |
 | `assets/page/index.html` | The tracker page template |
-| `scripts/` | `check.mjs` validates a record, `build.mjs` builds the page, and `lib.mjs` reads the markdown |
-| `evals/` | Twelve written test cases that describe what the skill must do in a given situation |
+| `scripts/` | `check.mjs` validates a record, `record.mjs` changes it, `brief.mjs` prints the part one phase needs, `build.mjs` builds the page and the prompts of the helpers, `answers.mjs` tells which of your answers are new, `times.mjs` compares planned with real times, and `lib.mjs` reads the markdown |
+| `evals/` | Written test cases that describe what the skill must do in a given situation |
 | `tests/` | The automated self-test and the browser test of the tracker page, described below |
 | `docs/guide.md` | The full guide for day-to-day use |
 | `update-phase-flow.ps1` | The Windows installer for the release file |

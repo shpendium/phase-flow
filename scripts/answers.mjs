@@ -36,9 +36,9 @@ const words = t => String(t || '').replace(/\s+/g, ' ').trim();
 // What the record holds for an ID now: [decision or tick, note].
 const inRecord = id => {
   const by = list => (list || []).find(x => x.id === id);
-  const f = by(F && F.findings), k = by(P && P.checks), q = by(P && P.questions), t = by(P && P.tasks), c = by(P && P.changes), m = by(P && P.messages);
+  const f = by(F && F.findings), k = by(P && P.checks), q = by(P && P.questions), t = by(P && P.tasks), c = by(P && P.changes), m = by(P && P.messages), g = by(P && P.phases);
   if (f) return [f.decision, f.decisionNote]; if (k) return [k.decision, k.note]; if (q) return ['', q.answer];
-  if (t) return [t.done ? 'done' : 'not done', '']; if (c) return [c.status, '']; if (m) return ['', m.text];
+  if (t) return [t.done ? 'done' : 'not done', '']; if (c) return [c.status, '']; if (m) return ['', m.text]; if (g) return [g.status === 'completed' ? 'approved' : 'pending', ''];
   return null;
 };
 const fresh = [], older = [];
@@ -46,7 +46,9 @@ for (const d of docs) {
   if (copied[d.id] === answerKey(d.data)) continue;
   const a = d.data, was = inRecord(d.id);
   const said = a.done != null ? (a.done ? 'done' : 'not done') : a.answer || '';
-  const agrees = was && (!said || said === was[0]) && (!a.note || words(was[1]).includes(words(a.note)));
+  // An answer to a question that was emptied again after it was copied: the owner took it back.
+  const emptied = d.id in copied && a.done == null && !said && !a.note && was && words(was[1]);
+  const agrees = was && !emptied && (!said || said === was[0]) && (!a.note || words(was[1]).includes(words(a.note)));
   if (agrees) continue;
   const when = d.updatedAt ? local(d.updatedAt) : words(a.updated);
   // An answer from before answers.json existed: a later log line about the same item means the record may be newer.

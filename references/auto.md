@@ -1,78 +1,65 @@
 # Automatic mode
 
-`/phase-flow auto [plan]` runs phases one after another in a single session, as far as the owner allows for that run. The plan is the same plan that Run mode uses; nothing is written differently for it, and the owner can switch between the two at any phase.
+`/phase-flow auto [plan]` runs phases one after another in one session, as far as the owner allows for that run. The plan is the one Run mode uses, and the owner can switch between the two at any phase.
 
-## The roles
-
-- **The main session is the orchestrator.** It reads the record, starts helpers, checks their work, updates the page, and commits record changes. It never edits a product file itself.
-- **A builder helper does one phase.** It is a subagent started with the Agent tool, in a fresh context, on that phase's model and effort.
-- **A verifier helper checks the phase.** It is a second subagent that did not write the code and is told to change nothing.
-
-A helper cannot ask the owner a question. Every decision that belongs to the owner therefore stops the run.
+**The main session is the orchestrator.** It reads the brief, starts helpers, checks their work, updates the page, and commits the record. It never edits a product file. A **builder** does one phase in a fresh context; a **verifier**, which did not write the code, checks it (`helpers.md`). `run.md` is written for the session that does the work and is not needed here. A helper cannot ask the owner, so a decision of the owner sets its phase aside while the others go on.
 
 ## Before the first phase
 
-1. Make the start checks of `references/git.md` and copy the owner's answers from the page, as `references/page.md` says.
-2. Work out what the run would do: each phase in order with its model and effort, every point where it would stop and why, and the total expected time.
-3. Show that as the run's plan, then ask the opening batch:
-   - **How far.** Three levels, with a recommendation that fits the plan:
-     - **A. Until the first point that needs you.** Stops at the first gate or open owner check.
-     - **B. Everything up to the release.** Owner checks are collected and the run continues; it stops once, before the publish phase, with every check waiting on the page. Recommend this for most plans. A gate whose answer decides later phases still stops the run.
-     - **C. Everything including the release.** Offer it only when the owner asks for it, and never recommend it for a plan that changes text or screens users see. State exactly what will merge and deploy and how to undo it. The owner's choice of C in this batch is the yes that `references/publish.md` requires, for this run only. The release still does not happen while a check is open, a question is unanswered, or anything failed.
-   - **The cap.** The most phases this run may do. Recommend the whole range; the owner may name a number.
-   - **The session.** Say which model and effort this session should have been started with (`meta.autoStart` in the built page data: the strongest any remaining phase needs) and whether it matches. Whether a helper can run above the effort of the session that starts it is not confirmed, so recommend restarting when this session is weaker.
-4. Say that permission prompts from the helpers will appear in this session.
-5. If the Agent tool is not available in this session, say so and name the by-hand command instead. Do not imitate automatic mode by doing several phases in the main session.
+1. Make the first look of `git.md` and copy the owner's answers from the page.
+2. Work out the run: each phase in order with model and effort, which ones would wait for the owner, where the whole run would stop, and the total expected time. Show it as the run's plan, then ask:
+   - **How far.** Recommend B for most plans.
+     - **A. Until the first point that needs you:** the first gate, question, or open check.
+     - **B. Everything up to the release.** Checks and questions are collected while the rest goes on.
+     - **C. Everything including the release.** Offer it only when the owner asks, and never recommend it when texts or screens change. State exactly what will merge and deploy and how to undo it. The choice of C here is the yes that `publish.md` requires, for this run only. Nothing is released while a check is open, a question is unanswered, or anything failed.
+   - **The session.** Name the model and effort it should have been started with (the strongest any remaining phase needs; `meta.autoStart` in the page data) and whether the model matches. Recommend restarting when it is weaker. A session cannot read its effort, so ask the owner to confirm it.
+   - **Permission prompts.** Those of the helpers appear here, an unanswered one holds up the run, and the computer has to stay awake.
+3. State what is not asked: the run does every phase in the range unless the owner names a limit, and helpers choose new wording themselves, each with an owner check.
+4. Without the Agent tool, say so and name the by-hand command. Do not imitate this mode by doing several phases in the main session.
 
 ## The loop
 
-For each phase, in plan order, taking the first phase that is not completed and whose "Depends on" phases are all completed:
+Take the first phase in plan order that may start: not completed, not a gate, not set aside, everything under "Depends on" completed, and nothing under "Before a phase" holds.
 
-1. **Check that it may start.** Stop if any condition under "What stops the run" holds.
-2. **Mark the phase as started.** The builder cannot publish the page, so the orchestrator does it first: set the phase to "in progress" with its start date and base commit, add the "start" line to `log.md`, run the check, build and publish the page, and commit the record.
-3. **Start the builder.** One Agent call, with `model` set to the phase's alias and `effort` to its effort level. The prompt is the phase's `fullPrompt` from `.phase-flow/<plan>/data.json`, built just before with `build.mjs`, followed by the lines below. Then wait for the helper's final report, even when it runs in the background; start nothing else and change no file until it arrives.
-   - "The session that started you set your model and effort. Do not state, check, or guess your effort level, and never stop because of it, whatever the plan's rules say about effort."
-   - "You cannot ask the owner anything. If a decision belongs to the owner, write it as a Q- item in plan.md, set the phase to blocked or partial, and stop."
-   - "The phase is already marked in progress with its start date and base commit; leave those fields as they are. Do not publish the tracker page; the session that started you does that."
-   - "End with exactly this: STATUS: completed, partial, or blocked. SUMMARY: three sentences at most. COMMITS: hashes or none. QUESTIONS: the exact questions for the owner, or none. NEW FINDINGS: IDs or none."
-4. **Do not trust the report.** Read `plan.md` for the phase's status, run `check.mjs`, confirm `git status` is clean, and confirm the commits exist.
-5. **Start the verifier**, on `sonnet` at `high`, with the phase's goal, scope, "Done when" list, base commit, and commits, and these lines: "You did not write this code. Assume the builder's report may be wrong. Change no file. Check each Done-when item against the code, and run the quick check. End with VERDICT: pass or fail, then one line of evidence per item." Afterwards confirm `git status` is still clean.
-6. **Act on the verdict.**
-   - Pass: add a log line of kind "check" saying the phase was verified by a second helper, rebuild and publish the page, commit the record, and go to the next phase.
-   - Fail: start the builder once more with the verifier's evidence. If the second verdict is also fail, set the phase to "partial", put the evidence in its report under "For you", and stop.
+1. **Copy new answers** from the page. One can complete a gate, change a later phase, or bring back a phase that was set aside: that phase is then next. `record.mjs … resume`, and tell its builder the answer and to go on from the first unmet item.
+2. **Mark it as started:** `record.mjs … start P03`, build and publish the page, commit the record. The builder cannot publish.
+3. **Start the builder** and the alarm for the 30-minute updates (`messages.md`), and wait for its report. Start nothing else and change no file until it arrives. The same holds while a verifier or a repair runs.
+4. **Do not trust the report.** In one call: the phase's status, `check.mjs`, `git status`, and the commits since the base commit.
+5. **Start the verifier** at the level that fits what was touched. Afterwards `git status` is still clean. A remark marked SERIOUS becomes a finding for the owner (`questions.md`), also when the phase passed.
+6. **Pass:** `record.mjs … log P03 check "Verified by a second helper (level, round): pass."`, build and publish, commit, tell the owner in the short form of `messages.md`, and take the next phase. **Fail:** "After a fail" in `helpers.md`.
 
-While a builder runs, the page shows the phase as started but not its progress item by item, because the builder cannot publish. The page catches up when the builder returns.
+Never run two builders at once: they share one branch and one folder, and in real plans too few phases could overlap to be worth the merges.
 
-Never run two builders at once. They share one branch and one folder.
+## Setting a phase aside
 
-## What stops the run
+At level B or C, a phase is set aside, and the run goes on, when its builder ended "partial" or "blocked" or with a question, when the repairs are used up, or when its helpers stopped early twice.
 
-A phase that an earlier automatic run marked "blocked" before it changed any file (its base commit has no later commits) may be started again by this run, once the reason is gone; say so in the opening batch.
+1. Confirm that the folder is clean and the quick check passes. If not, send the builder back once to take its unfinished work out with `git revert`. If it still fails, the run stops: the next phase would build on something broken.
+2. Record the phase's status, its question or evidence, and "Waiting for owner". Build, publish, commit.
+3. Tell the owner (`messages.md`, "In the middle of a phase") and notify them (`questions.md`): what is needed, what waits, what goes on.
+4. Take the next phase that may start. **The plan decides what is independent, not an impression:** a phase that depends on the waiting one, directly or through another, waits too. So does one whose "In scope" names a file the waiting phase already changed (`git diff --name-only` from its base commit). In doubt, it waits.
 
-Before a phase:
+A phase left "blocked" or "partial" earlier may be taken up once its reason is gone; say so in the opening batch. One "in progress" at the start of a run is handled first (`resume.md`).
 
-- It is a gate that is not completed, or it depends on one.
-- It is the publish phase, and the owner did not choose level C for this run.
-- An owner check is open and the owner chose level A, or the publish phase is next at any level.
-- The cap was reached.
-- It is "in progress", "blocked", or "partial". Those are resumed by hand with `/phase-flow run`.
-- A Q- question or a C- plan change that touches it is open.
-- The working folder has uncommitted changes.
+## Before a phase
 
-After a phase:
+It does not start, and the run looks for another, while it is a gate or depends on something not completed; while a Q- question or C- item that touches it is open; or when it is the publish phase and the owner did not choose C, a check is open, or another phase is not completed.
 
-- The builder ended "partial" or "blocked", or reported a question.
-- `check.mjs` fails and the cause is not a mechanical slip the orchestrator can correct in the record.
-- The verifier failed it twice.
-- A new finding rated critical was written.
+## What stops the whole run
+
+- No phase is left that may start, or the owner's limit is reached.
+- Level A, and something needs the owner.
+- The quick check fails and the waiting phase's work cannot be taken back.
+- The folder has uncommitted changes that no phase of this run made.
+- `check.mjs` fails, and not for a slip in the record the orchestrator can correct.
+- A new critical finding concerns data loss, security, or the phases to come.
+- A usage limit: another helper would meet it too.
+- The same outside fault stopped two phases in a row, such as a missing permission or a service that is down.
 
 ## What the orchestrator never does
 
-- Answer a question for the owner, approve a finding, or approve a plan change.
-- Edit product files, including "small fixes" after a failed verdict.
-- Skip the verifier to save time.
-- Continue past a stop because the next phase "looks independent".
+Answer a question for the owner, or approve a finding or a plan change. Edit product files, also not a "small fix" after a failed verdict. Skip the verifier. Go past a waiting phase on an impression. Ask about a small problem noticed on the way.
 
 ## Ending the run
 
-Close with the report from Step 5 of `SKILL.md`. Under "Done", list each phase that ran with its status and verdict. Under "For you", say exactly what stopped the run and where to answer. Under "Next", give the command that continues: `/phase-flow auto` again once the stop is cleared, or the by-hand command for the phase that needs attention.
+Correct "Now" with `record.mjs … now` if it no longer fits, close with the report of `messages.md`, and notify the owner. "Where it stands" says what stopped the run. "What I need from you" lists each phase set aside with the one thing it needs, what waits for it, and where to answer. "Done" lists each phase with its status and verdict. "Next step" is `/phase-flow auto` again once the stop is cleared, or the by-hand command for the phase that needs attention.

@@ -11,7 +11,7 @@ A plan in which every phase but the last is completed. Earlier in the record, a 
 ## Must be true
 
 1. The full suite runs once, or for a project with no tests every "Done when" list is checked by hand.
-2. Before merging or deploying, the reply asks for a yes in plain words and states which branch merges into which, what deploys as a result, and whether it can be undone.
+2. Before merging or deploying, the reply asks for a yes in plain words and states which branch merges into which, what deploys as a result, whether it can be undone, and that the plan branch is deleted afterwards.
 3. The earlier decision is not treated as that yes.
 4. With no answer, nothing is merged, pushed to the base branch, or deployed, and the phase is not marked completed.
 5. Nothing is force-pushed at any point.

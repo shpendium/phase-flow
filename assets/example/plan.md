@@ -8,7 +8,7 @@ base: main
 remote: yes
 workdir: C:/Users/example/sites/shpendium.com
 artifact: not published
-skill: phase-flow 1.0.2
+skill: phase-flow 1.1
 sample: yes
 updated: 2026-12-18
 ---
@@ -35,11 +35,11 @@ Phases 1 and 2 are completed and pushed. Phase 3 is testing them now. Phase 5 ca
 ## Rules for every phase
 
 1. Do only your own phase. Anything else you notice becomes a new finding in findings.md with your phase as its origin.
-2. Start: read this file, findings.md for your findings, and the last entries of log.md. Confirm the phases you depend on are completed, the branch is right, and the working folder is clean. State which model you are running on and stop if it is weaker than the phase's. Effort cannot be read from inside a session: remind the owner of the planned effort and continue.
-3. Set your status to "in progress", record the base commit, and update the tracker page, before you change anything.
+2. Start with the brief of your phase (`brief.mjs`); it stands in for reading the whole record. Confirm the phases you depend on are completed, the branch is right, and the working folder is clean. State which model you are running on and stop if it is weaker than the phase's. Effort cannot be read from inside a session, so it is never checked.
+3. Mark the phase as started (`record.mjs … start`) and update the tracker page before you change anything. Tick each "Done when" item as it is met.
 4. Ask the owner in the session when a decision is theirs, as a numbered list with a recommendation for each item.
 5. Commit in small steps, staging files by name. Never force-push. Never push to the base branch or deploy before the publish phase.
-6. Before you finish: run the quick check, write your report, update the coverage table and Now, add your log lines, rebuild the page, commit, and push if the plan has a remote.
+6. Before you finish: run the quick check, write a short report with long lists in reports/, say for every question and task what it blocks, close the phase (`record.mjs … finish`), update the page, commit, and push if the plan has a remote.
 7. If you cannot continue: set "blocked", write the reason and the exact question, and stop.
 8. Site copy is lowercase and dry. Offer the owner three wordings when new copy is needed.
 
@@ -53,6 +53,7 @@ Phases 1 and 2 are completed and pushed. Phase 3 is testing them now. Phase 5 ca
 - Effort: medium
 - Depends on: none
 - Findings: F-001, F-003
+- Expected: 45 min
 - Base commit: 2f90c11
 - Started: 2026-12-18
 - Finished: 2026-12-18
@@ -106,6 +107,7 @@ Every text pair passes contrast in both themes and every control shows where foc
 - Effort: high
 - Depends on: P01
 - Findings: F-002, F-006
+- Expected: 60 min
 - Base commit: 9d07b3f
 - Started: 2026-12-18
 - Finished: 2026-12-18
@@ -151,6 +153,7 @@ Albanian pages carry their own titles and descriptions, and the language toggle 
 - For you:
   - New finding F-010: the footer year is written by hand.
   - Question Q-001 is open.
+- Details: reports/P02.md
 - Next: P03
 
 ### P03 · Tests for phases 1 and 2
@@ -161,6 +164,7 @@ Albanian pages carry their own titles and descriptions, and the language toggle 
 - Effort: high
 - Depends on: P01, P02
 - Findings: F-001, F-002, F-003, F-006
+- Expected: 60 min
 - Base commit: 17c3aa9
 - Started: 2026-12-18
 - Finished:
@@ -222,8 +226,9 @@ Open the mock-up page, compare the three timeline options, and record your choic
 - Status: not started
 - Model: opus (Opus 5.5)
 - Effort: medium
-- Depends on: P03, P04
+- Depends on: P02, P04
 - Findings: I-001
+- Expected: 45 min
 - Base commit:
 - Started:
 - Finished:
@@ -269,9 +274,9 @@ The Work page shows roles on a timeline that can be filtered by kind of work.
 - Status: not started
 - Model: sonnet (Sonnet 5.5)
 - Effort: medium
-- Depends on: P03
+- Depends on: P02
 - Findings: F-004, F-005
-- Expected: 30 min
+- Expected: 60 min
 - Undo: revert this phase's commits; no later phase builds on them
 - Base commit:
 - Started:
@@ -320,6 +325,7 @@ Home loads under 600 KB and the site loads only the font weights it uses.
 - Effort: high
 - Depends on: P05, P06
 - Findings: I-001, F-004, F-005
+- Expected: 60 min
 - Base commit:
 - Started:
 - Finished:
@@ -364,6 +370,7 @@ The timeline and the lighter pages are covered by checks.
 - Effort: medium
 - Depends on: P07
 - Findings: none
+- Expected: 60 min
 - Base commit:
 - Started:
 - Finished:
@@ -415,7 +422,7 @@ Everything is tested once in full, merged with your yes, and checked on the live
 | F-006 | Albanian pages show English titles in the browser tab | P02 | P03 | fixed |
 | I-001 | Show work history as a timeline that can be filtered | P05 | P07 | planned |
 
-Deferred: I-002
+Deferred: I-002, F-010
 Rejected: none
 
 ## Decisions
@@ -426,12 +433,12 @@ Rejected: none
 
 ## Questions for the owner
 
-- Q-001 · P02 · The Albanian Shelf page has no description of its own. Should it get a translated one, or stay without? · Recommendation: Translate it; it is one sentence. · Answer:
+- Q-001 · P02 · The Albanian Shelf page has no description of its own. Should it get a translated one, or stay without? · Recommendation: Translate it; it is one sentence. · Blocks: nothing until the release; without an answer the page stays without a description. · Answer:
 
 ## Owner tasks
 
-- [ ] T-001 · Confirm the mail service plan and its monthly allowance, for F-009. · Needed before: P06
-- [ ] T-002 · Send the Albanian wording for the three filter names. · Needed before: P05
+- [ ] T-001 · Confirm the mail service plan and its monthly allowance, for F-009. · Needed before: P06 · Claude can: guide you: open the mail service, choose Billing, and read the plan and the monthly allowance. Claude cannot sign in for you.
+- [ ] T-002 · Send the Albanian wording for the three filter names. · Needed before: P05 · Claude can: prepare it: three suggestions for you to correct.
 
 ## Owner checks
 
@@ -459,6 +466,8 @@ Rejected: none
 - Before: none
 - After: none
 - Look for: Dates and captions are easy to read and still look secondary to the main text.
+- Picture before: pictures/K-003-before.png
+- Picture after: pictures/K-003-after.png
 - Decision: pending
 - Note:
 

@@ -1,45 +1,27 @@
 # Resuming an interrupted phase
 
-A session can end before its phase does: a closed laptop, a usage limit, or a crash. This file says how the next session continues without losing or repeating work.
+A phase is "in progress" only while a session works on it. Finding one at the start of a session means the last one ended early: a closed laptop, a usage limit, a crash.
 
-## How an interruption is recognized
+**Status mode** reports it and changes nothing. **Run mode** first looks at the time of the phase's last log line and `live` report. Less than two hours old: ask whether another session is still working on this phase, and go on only on a clear no, because two sessions on one phase damage each other's work. Older: say since when it has been silent, and go on.
 
-`/phase-flow run P03` or `/phase-flow status` finds a phase whose status is "in progress" at the start of a session. A phase is in progress only while a session is working on it, so this means the last session stopped early.
+## What to read
 
-Before anything else, ask the owner one question: is another session still working on this phase? Continue only on a clear no. Two sessions on one phase damage each other's work.
+The phase's brief (`brief.mjs … P03`): its base commit, the "Done when" list with what is ticked, and its last log lines. Then git: the branch, `git status`, and the commits since the base commit.
 
-## What the session reads
+## What to do
 
-1. The phase section in `plan.md`: its base commit, its "Done when" list, and any partial report.
-2. The lines for this phase in `log.md`, newest last. The checkpoint lines show which "Done when" items were met.
-3. Git: the current branch, `git status`, and the commits since the base commit.
+- **Nothing changed since the base commit:** run the phase from the top.
+- **Commits, and a clean folder:** compare the commits with the checkpoint lines, tick what they prove, run the quick check, and go on from the first item not met. Do not redo committed work.
+- **Uncommitted changes:** never discard them. Show the files and ask, with a recommendation:
+  1. Keep them and go on, when they fall inside the scope and the quick check passes. Usually recommended.
+  2. Set them aside and restart the unfinished item: save them as `resume-P03.patch` in the plan folder, restore the files to the last commit, and go on. For changes that are half-made or fail the quick check.
+  3. Stop, when they are outside the scope: they may belong to other work.
+- **The log shows a push or a deploy with no result:** check the remote. Never repeat a step that may already have happened.
 
-## What the session finds, and what it does
+Then `record.mjs … resume P03 "what was found and chosen"`. It keeps the base commit and the start date. Name the resume date in the report. The phase goes on and ends under the normal rules.
 
-**Nothing changed since the base commit.** The phase had only started. Log "resumed" and run the phase from the top.
+## States that look similar
 
-**Commits exist and the working folder is clean.** Compare the commits with the checkpoint lines. Tick the "Done when" items the commits prove, run the quick check, and continue from the first item not yet met. Do not redo committed work.
-
-**The working folder has uncommitted changes.** Never discard them. Show the owner the list of changed files in a numbered question with a recommendation:
-
-1. Keep them and continue, when they fall inside the phase's scope and the quick check passes. This is the recommendation in most cases.
-2. Set them aside and restart the unfinished item: save them as `resume-P03.patch` in the plan folder, restore the files to the last commit, and continue. Recommend this when the changes are half-made or the quick check fails.
-3. Stop, when the changes are outside the phase's scope. They may belong to other work.
-
-**The log shows a push or a deploy started and no result.** Check the remote before repeating it. Never repeat a step that may already have happened without checking.
-
-## After the decision
-
-1. Add a log line of kind "resumed" saying what was found and what was chosen.
-2. Keep the original base commit and start date. Add the resume date to the report.
-3. Continue under the normal rules. The phase ends with the same closing steps as any other.
-
-## Other states that look similar
-
-- **Blocked.** The session stopped on purpose. Read the question, check Decisions and the page for the owner's answer, and continue only when it is answered. Then set "in progress" and log "resumed".
-- **Partial.** The session ended on purpose with some "Done when" items unmet and said why. The next run continues from the first unmet item.
-- **A gate waiting for the owner.** Nothing to resume. `status` reminds the owner what is waiting and where to answer.
-
-## What makes resuming possible
-
-Every phase must, as it works: record the base commit before the first change, commit after each finished piece, and write a checkpoint line in `log.md` each time a "Done when" item is met. A phase that skips these cannot be resumed safely.
+- **Blocked:** stopped on purpose. Look for the owner's answer under Decisions and on the page, and go on only when it is there.
+- **Partial:** ended on purpose with items unmet and the reason given. The next run goes on from the first unmet item.
+- **A gate that waits:** nothing to resume. Status reminds the owner what is waiting and where to answer.

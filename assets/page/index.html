@@ -4,951 +4,689 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plan tracker</title>
-<meta name="claude:search" content="A tracker for a reviewed and phased piece of work on a website or app. It shows where the work stands, the phases with their status and the command to copy for each coding session, the review findings with decision buttons, tasks and questions for the owner, and a log. A project plan and progress page with search and filters.">
+<meta name="claude:search" content="A tracker for a reviewed and phased piece of work on a website or app. A calm page in white, light grey and one muted green shows the next step and what needs an answer, with commands to copy for each coding session, a board of phases, findings beside their details, a history, and a review mode that shows one item at a time. A project plan and progress page with search, filters and decision buttons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
 <style>
-/* PLAN
-   Job: answer "where is the work, and what do I do next" in one glance, then let the owner decide and copy.
-   Layout: a deep navy header with the now line, progress, and phase strip; a quiet white body with phases, findings, owner items, and log.
-   The header keeps its navy in both themes; the body follows the viewer's theme. */
-:root{
-  color-scheme:light dark;
-  /* Semantic colors, shared by every direction and separate from the accent. */
-  --ok:light-dark(#17663f,#7fd3a4); --ok-s:light-dark(#e1f2e8,#173526);
-  --warn:light-dark(#8a5a00,#e9c063); --warn-s:light-dark(#fbefd2,#3b2f12);
-  --bad:light-dark(#a3231f,#f09a94); --bad-s:light-dark(#fbe4e2,#40201e);
-  --info:light-dark(#1f5a8a,#8cc0ea); --info-s:light-dark(#e2eef8,#17303f);
-  /* Body: white, ink, one indigo accent, hairlines. */
-  --bg:light-dark(#fbfbfd,#0f1115); --surface:light-dark(#ffffff,#171a21); --sunk:light-dark(#f1f2f6,#1e222b);
-  --ink:light-dark(#14161c,#e8eaf0); --mut:light-dark(#5b6170,#9aa1b2); --line:light-dark(#dfe2ea,#2b303b);
-  --acc:light-dark(#3a3fd4,#9aa0ff); --acc-s:light-dark(#e9eaff,#23264d); --on-acc:light-dark(#ffffff,#0f1115);
-  /* Header band: the same navy and amber in light and dark. */
-  --top-bg:#0f2233; --top-ink:#eaf2f8; --top-mut:#a9bccb; --top-line:#274158; --top-acc:#f5a524; --top-chip:#183249;
-  --f-display:"Hanken Grotesk",system-ui,"Segoe UI",sans-serif; --f-body:"Hanken Grotesk",system-ui,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  --r:6px; --h1-w:800; --h1-ls:-.02em; --h2-w:700;
-}
-:root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
-*,*::before,*::after{box-sizing:border-box;min-width:0}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4,p{margin:0} h1,h2,h3{text-wrap:balance;font-family:var(--f-display)}
-a{color:var(--acc);text-underline-offset:.18em}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
-.wrap{max-width:1080px;margin:0 auto;padding-inline:max(16px,4vw)}
-.mono{font-family:var(--f-mono);font-size:.86em}
-.mut{color:var(--mut)} .small{font-size:14px}
-code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-
-
-/* Header */
-.top{background:var(--top-bg);color:var(--top-ink);border-bottom:1px solid var(--top-line)}
-.top .wrap{display:flex;flex-direction:column;gap:18px;padding-block:34px 28px}
-.eyebrow{font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--top-mut);display:flex;flex-wrap:wrap;gap:4px 14px}
-h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:var(--h1-w);letter-spacing:var(--h1-ls)}
-.nowline{font-size:18px;max-width:70ch;color:var(--top-ink)}
-.prog{display:flex;align-items:center;gap:14px;font-family:var(--f-mono);font-size:13px;color:var(--top-mut)}
-.bar{flex:1;height:8px;border-radius:99px;background:var(--top-chip);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--top-acc);width:0}
-.strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
-.strip a{display:flex;flex-direction:column;gap:3px;min-height:76px;padding:9px 10px;border-radius:var(--r);text-decoration:none;color:var(--top-ink);background:var(--top-chip);border:1.5px solid transparent;font-size:13px;line-height:1.25}
-.strip b{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--top-mut);display:flex;justify-content:space-between;gap:6px}
-.strip a[data-s="completed"]{background:var(--ok-s);color:var(--ok)} .strip a[data-s="completed"] b{color:var(--ok)}
-.strip a[data-s="in progress"]{border-color:var(--top-acc);background:var(--surface);color:var(--ink)}
-.strip a[data-s="blocked"]{background:var(--bad-s);color:var(--bad)}
-.strip a[data-s="partial"],.strip a[data-s="waiting for owner"]{background:var(--warn-s);color:var(--warn)} .strip a[data-s="waiting for owner"] b{color:var(--warn)}
-.strip a[data-k="gate"]{border-style:dashed;border-color:currentColor}
-.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
-.panel{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-.panel h2{font-size:13px;font-family:var(--f-mono);font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
-.panel .big{font-family:var(--f-display);font-size:22px;font-weight:var(--h2-w);line-height:1.2}
-.panel.attn{border-color:var(--warn);background:var(--warn-s)} .panel.attn h2{color:var(--warn)}
-.copies{display:flex;flex-direction:column;gap:8px}
-.saved{min-height:1em}
-details.more{border-top:1px dashed var(--line);padding-top:8px}details.more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--acc)}details.more ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px;max-height:340px;overflow:auto}
-.box.msg li{border-top:1px solid var(--line);padding-top:10px}
-.stale{font-size:14px;font-weight:600;color:var(--bad);background:var(--bad-s);border-radius:var(--r);padding:8px 10px}
-.mini{display:flex;align-items:center;gap:12px;font-family:var(--f-mono);font-size:13px;color:var(--mut)}
-.mbar{flex:1;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}.mbar i{display:block;height:100%;background:var(--info)}
-.cmd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.cmd code{font-size:14px;padding:8px 10px;flex:1 1 180px;background:var(--sunk)}
-/* The header is chunkier than the body: larger radius, heavier strip. */
-.top{--r:12px}
-.top .wrap{padding-block:40px 32px}
-.strip a{min-height:84px;font-weight:600}
-.top .btn.acc{background:var(--top-acc);border-color:var(--top-acc);color:#1a1204}
-.badge{background:var(--top-acc);color:#1a1204;border-radius:99px;padding:1px 9px}
-
-/* Section navigation */
-nav.jump{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav.jump .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.jump a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 12px;font-size:14.5px;font-weight:600;color:var(--mut);text-decoration:none;white-space:nowrap}
-nav.jump a:hover{color:var(--ink)}
-nav.jump .n{margin-left:6px;font-family:var(--f-mono);font-size:13px;background:var(--warn-s);color:var(--warn);border-radius:99px;padding:1px 7px}
-
-main{display:flex;flex-direction:column;gap:56px;padding-block:40px 80px}
-section{display:flex;flex-direction:column;gap:16px}
-.sh{display:flex;flex-direction:column;gap:4px}
-.sh h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:var(--h2-w);letter-spacing:-.01em}
-.sh p{color:var(--mut);max-width:68ch}
-
-/* Pills and chips: state is shown in shape and color, not only in words. */
-.pill{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 9px;border-radius:99px;font-family:var(--f-mono);font-size:13px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;background:var(--sunk);color:var(--mut)}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
-.pill.ok{background:var(--ok-s);color:var(--ok)} .pill.run{background:var(--info-s);color:var(--info)}
-.pill.warn{background:var(--warn-s);color:var(--warn)} .pill.bad{background:var(--bad-s);color:var(--bad)}
-.pill.acc{background:var(--acc-s);color:var(--acc)}
-.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--line);font-size:13px;white-space:nowrap;color:var(--ink);background:var(--surface);text-decoration:none}
-.chip.kind{font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.04em;font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-
-/* Buttons and fields */
-button.btn{font:600 14px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:calc(var(--r) + 2px);border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-button.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-button.btn.acc{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-input[type=search],select,textarea{font:400 15px/1.4 var(--f-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:44px}
-textarea{width:100%;min-height:60px;resize:vertical}
-label.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
-
-/* Phase cards */
-.cards{display:flex;flex-direction:column;gap:10px}
-details.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:64px}
-details.card[data-k=gate]{border-style:dashed;border-color:var(--warn)}
-details.card>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px}
-details.card>summary::-webkit-details-marker{display:none}
-.pid{font-family:var(--f-mono);font-size:13px;color:var(--acc);font-weight:500}
-.card h3{font-size:18px;line-height:1.25;font-weight:var(--h2-w)}
-.cbody{display:flex;flex-direction:column;gap:14px;padding:4px 16px 18px;border-top:1px solid var(--line)}
-.cbody>p.goal{padding-top:12px;max-width:72ch}
-.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.tri h4,.rep h4{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
-.tri ul,.rep ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
-ul.ticks{list-style:none;padding-left:0}
-ul.ticks li{display:grid;grid-template-columns:18px 1fr;gap:6px}
-ul.ticks li::before{content:"○";color:var(--mut)} ul.ticks li.done::before{content:"●";color:var(--ok)}
-.rep{background:var(--sunk);border-radius:var(--r);padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-
+/* The page answers "where is the work, and what do I do next" in one glance, then lets the owner decide and copy.
+   Surfaces are neutral. One muted green marks actions and progress, one warm tone marks what waits for the owner.
+   It has five views and two layers above them: the details of one phase, and review mode. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111614);--ink:light-dark(#1b2420,#e4eae7);--mut:light-dark(#5b6761,#9aa8a1);--line:light-dark(#dfe4e1,#2b3531);--fill:light-dark(#f6f8f7,#181f1c);--g:light-dark(#23694f,#7cc0a3);--ong:light-dark(#fff,#0f1a15);--gs:light-dark(#eff5f2,#182721);--at:light-dark(#8f4a26,#e0ab8a);--p:light-dark(#faf3ee,#2a211b);--sel:light-dark(#e5ede9,#24352d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Segoe UI",sans-serif;overflow-x:clip;overflow-wrap:anywhere;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h1,h2{font-weight:650;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border-radius:8px}a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}h2:focus{outline:0}code{font:.88em ui-monospace,Consolas,monospace}
+/* The views on the left, or at the bottom of a phone */
+.side{position:sticky;top:0;align-self:start;padding:28px 12px 28px 20px;display:grid;gap:26px}#name{font-size:18px;line-height:1.25;font-weight:600;padding-left:14px}
+#nav{display:grid;gap:4px}#nav a{padding:12px 14px;border-radius:8px;text-decoration:none;font-weight:600;display:flex;justify-content:space-between}#nav a[aria-current]{background:var(--sel)}#nav i{font-style:normal;background:var(--p);color:var(--at);border-radius:99px;padding:0 8px;font-size:14px}
+.live{color:var(--mut);font-size:14px;padding-left:14px}.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g);margin-right:8px}
+#view{padding:20px 20px 60px 8px;max-width:1240px}
+/* Now */
+.bento{display:grid;grid-template-columns:7fr 5fr;gap:12px}.bento>*{border:1px solid var(--line);border-radius:10px;padding:clamp(20px,2.2vw,30px)}
+.green{background:var(--gs);display:flex;flex-direction:column;gap:16px}.green h1{font-size:clamp(24px,2.5vw,32px)}.green>p{max-width:60ch}.green .sp{flex:1}.over{font-weight:600}.green .over{color:var(--g)}
+.main{background:var(--g);color:var(--ong);border:0;font-weight:600;min-height:48px;padding:0 20px}
+.how{display:inline-flex;gap:4px;align-self:start}.how button{border:0;background:none;min-height:44px;padding:0 14px;font-weight:600}.how [aria-pressed=true]{background:var(--sel)}
+.run{display:grid;gap:8px}.run .on::before{background:var(--g)}
+.quiet{border:1px solid light-dark(#c3ccc7,#46534d);background:none;min-height:44px;padding:0 16px;font-weight:600}.quiet.dk{align-self:start}
+.mini{display:flex;gap:14px;align-items:center}.mini i{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.mini u{display:block;height:100%;background:var(--g)}.warn{background:var(--p);border-radius:10px;padding:12px 16px}
+/* Run the plan, phase details, and the drawer */
+.hd{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}.run2 h2{margin:0}.run2 .how button,.start .how button{border-radius:8px}.plain .how,.start .how{background:var(--line);border-radius:10px;padding:3px}.plain .how [aria-pressed=true],.start .how [aria-pressed=true]{background:var(--bg)}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.ways>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}.ways h3{font-size:20px}select{min-height:48px;border-radius:8px;border:0;background:var(--fill);padding:0 12px;font:inherit;font-weight:600;color:inherit;width:100%}#lp{width:auto;margin-bottom:16px}
+.plain .copy,.sheet .copy{background:var(--fill)}.alt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;color:var(--mut)}.alt button{font-size:15px;color:var(--ink)}.hint{font-size:15px;font-weight:600}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px;margin:0;border-top:1px solid var(--line);padding-top:16px}dt{color:var(--mut);font-size:14px}dd{margin:0}.lk{background:none;border:0;padding:0 2px;min-height:28px;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.pts li{padding:4px 0 4px 18px;position:relative}.pts li::before{content:"";position:absolute;left:3px;top:14px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5}
+#dr{position:fixed;inset:0;z-index:8}.shade{position:absolute;inset:0;background:#0f161399}#dr aside{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);overflow:auto;padding:8px clamp(18px,3vw,40px) 60px;display:grid;gap:22px;align-content:start;animation:sl .2s ease-out}@keyframes sl{from{translate:60px 0;opacity:0}}#dr header{position:sticky;top:-8px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;font-weight:600;padding:10px 0;z-index:1}#dr header button{background:var(--fill);border:0;min-height:44px;padding:0 18px;font-weight:600}#dr h2{font-size:clamp(22px,2.5vw,30px)}
+.start{display:grid;gap:12px;background:var(--fill);border-radius:12px;padding:18px}.start .copy{background:var(--bg)}#dr .rep{background:var(--fill);border-radius:12px;padding:20px}.rep h3{font-size:20px}.rep li{padding-left:18px}.rep li::before{left:3px}summary{cursor:pointer;font-weight:600}
+/* For you */
+.pink.wide{border-radius:14px;padding:clamp(20px,2.6vw,32px);flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 30px;margin-bottom:16px}.wide h2{margin:0}.wide p{flex:1}.fy{display:grid;grid-template-columns:7fr 5fr;gap:16px;align-items:start}.grp{background:var(--fill);border-radius:14px;padding:20px;margin-bottom:14px;display:grid;gap:10px}.grp h3{font-size:20px}.grp h3 span{color:var(--mut);font-weight:400}.grp textarea{background:var(--bg)}.it{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.it summary small,p.it small{display:block;font-weight:400;color:var(--mut);font-size:14px}.it summary .todo{color:var(--at);font-weight:600}.it[open] summary{margin-bottom:12px}.it>*+*{margin-top:12px}.snd{display:grid;gap:6px}.snd small{font-size:14px;color:var(--mut)}
+.sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.askb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-weight:600}
+.steps{display:flex;flex-wrap:wrap;gap:4px 22px;counter-reset:s}ol.steps li{counter-increment:s}ol.steps li::before{content:counter(s) ". ";font-weight:650}
+/* Commands, and what waits */
+.copy{display:flex;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px}.copy code{flex:1;padding:8px 12px;align-self:center}.copy .main{flex:none}
+.pink{background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}.pink .big{font-size:clamp(40px,3.6vw,52px);font-weight:600;line-height:1;letter-spacing:-.03em;color:var(--at)}.pink .card{background:var(--fill);border-radius:12px;padding:18px;display:grid;gap:8px;margin-top:auto}.pink .card h3{font-size:18px;line-height:1.25}.pink .card p{font-size:15px}.pink .card small{color:var(--mut);font-size:14px}
+.black{grid-column:1/-1;background:var(--bg);display:grid;gap:18px}.black>div:first-child{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline}.black h2{font-size:clamp(20px,2vw,25px)}.black span{color:var(--mut)}
+.seg{display:flex;gap:4px}.seg button{flex:1;height:30px;border:0;padding:0;border-radius:5px;background:var(--line)}.seg .d{background:var(--g)}.seg .c{background:light-dark(#8fbfa9,#47806a)}.seg .g{border-radius:99px}
+.plain{grid-column:1/-1;background:var(--fill)}.plain h2,.sec h2{font-size:clamp(21px,2.1vw,27px);margin-bottom:16px}.late{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 28px}.late span{color:var(--mut);font-size:14px;display:block}
+.sec{padding:14px 8px}
+/* Plan */
+.board{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:12px;align-items:start}.col{background:var(--fill);border-radius:14px;padding:18px}.col h3{font-size:19px;padding:0 6px 12px}.col h3 span{color:var(--mut);font-weight:400}
+.ph{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);padding:14px 16px;margin-bottom:8px;border-radius:10px}.ph>button:first-child{display:block;width:100%;text-align:left;background:none;border:0;padding:0}.ph .quiet{margin-top:10px;font-size:15px;min-height:40px}.ph b{display:block;line-height:1.3}.ph small{color:var(--mut);font-size:14px}.col.nowc{background:var(--gs)}.nowc h3 span{color:inherit}.nowc .inside{background:none;padding:6px}.nowc .copy{flex-direction:column}.nowc .start{background:var(--bg)}.nowc .start .copy{background:var(--fill)}.nowc h2{font-size:24px;margin:0}.ph.gate{background:var(--p)}
+.inside{display:grid;gap:16px;padding:14px 16px;background:var(--bg);border-radius:10px;margin-bottom:8px}
+.ticks li,.rep li{padding:5px 0 5px 28px;position:relative}.ticks li::before{content:"";position:absolute;left:0;top:9px;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;opacity:.45}.ticks .on::before{background:var(--g);border-color:var(--g);opacity:1}.rep{display:grid;gap:14px}.rep li{padding-left:16px}.rep li::before{content:"";position:absolute;left:2px;top:14px;width:5px;height:5px;border-radius:50%;background:currentColor}
 /* Findings */
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
-.tools .grow{flex:1 1 220px} .tools .grow input{width:100%}
-.count{font-family:var(--f-mono);font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.list{display:flex;flex-direction:column;gap:8px}
-details.f{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:64px}
-details.f>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px}
-details.f>summary::-webkit-details-marker{display:none}
-.f h3{font-family:var(--f-body);font-size:16px;font-weight:600;line-height:1.3}
-.fbody{display:flex;flex-direction:column;gap:12px;padding:12px 14px 16px;border-top:1px solid var(--line)}
-.fbody dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;font-size:14px}
-.fbody dt{font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
-.fbody dd{margin:0;overflow-wrap:anywhere}
-.fbody p b{font-weight:700}
-/* Line breaks inside an item's text or an owner's message are kept as written. */
-.fbody p,#m-list p{white-space:pre-line}
-.dec{background:var(--sunk);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
-.dec .choices{display:flex;flex-wrap:wrap;gap:6px}
-.dec .choices button{font:600 14px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.dec .choices button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-.dec .state{font-size:13px;color:var(--mut)}
-
-/* Your checks: one card per thing to look at; text changes show before and after side by side. */
-.kbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-family:var(--f-mono);font-size:13px;color:var(--mut)}
-.kbar .mbar{min-width:160px}.kbar .mbar i{background:var(--ok)}
-.verdict{font-weight:600;padding:12px 14px;border-radius:var(--r);background:var(--ok-s);color:var(--ok)}
-.verdict.change{background:var(--warn-s);color:var(--warn)}
-.klist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px}
-.k{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:64px}
-.k[data-d=approved]{border-left-color:var(--ok)} .k[data-d=change]{border-left-color:var(--bad)}
-.k h3{font-family:var(--f-body);font-size:17px;font-weight:700;line-height:1.3}
-.k .where{font-size:14px;color:var(--mut)}
-.ba{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ba div{border-radius:var(--r);padding:10px 12px;font-size:15px;overflow-wrap:anywhere;background:var(--sunk)}
-.ba div.after{background:var(--acc-s)}
-.ba small{display:block;font-family:var(--f-mono);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
-.ba .before span{text-decoration:line-through;text-decoration-color:var(--mut);color:var(--mut)}
-.look{font-size:15px;border-left:3px solid var(--acc);padding-left:10px}
-.k .choices{display:flex;flex-wrap:wrap;gap:6px}
-.k .choices button{font:600 14px/1 var(--f-body);min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.k .choices button[aria-pressed=true][data-v=approved]{background:var(--ok);border-color:var(--ok);color:var(--surface)}
-.k .choices button[aria-pressed=true][data-v=change]{background:var(--bad);border-color:var(--bad);color:var(--surface)}
-.k .state{font-size:13px;color:var(--mut)}
-@media (max-width:520px){.ba{grid-template-columns:1fr}}
-
-/* Owner area, tables, and log */
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
-.box h3{font-size:17px;font-weight:var(--h2-w)}
-.box ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14.5px}
-.box li{display:flex;flex-direction:column;gap:6px}
-.check{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
-.check input{margin-top:3px;width:17px;height:17px;flex:none;accent-color:var(--acc)}
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-table{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px}
-th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{font-family:var(--f-mono);font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
-ol.log{list-style:none;margin:0;padding:0}
-ol.log li{display:grid;grid-template-columns:150px 70px 100px minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
-ol.log li span:nth-child(-n+3){font-family:var(--f-mono);font-size:13px;color:var(--mut)}
-.empty{color:var(--mut);font-size:14.5px}
-#toast button{font:700 14.5px/1 var(--f-body);color:inherit;background:none;border:0;border-left:1px solid currentColor;margin-left:12px;padding:8px 4px 8px 14px;text-decoration:underline;cursor:pointer}
-.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 14px/1.3 var(--f-body);color:var(--ink)}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14.5px;max-width:calc(100% - 32px);z-index:20}
-@media (max-width:640px){
-  details.card>summary,details.f>summary{grid-template-columns:auto minmax(0,1fr)}
-  details.card>summary .row,details.f>summary .row{grid-column:1/-1}
-  ol.log li{grid-template-columns:1fr 1fr}
-  ol.log li span:last-child{grid-column:1/-1}
-}
+.filters{display:grid;gap:12px;margin-bottom:16px}input[type=search]{min-height:52px;border:0;border-radius:10px;background:var(--fill);padding:0 18px;font-size:17px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.chips button{border:1px solid var(--line);background:var(--bg);min-height:44px;padding:0 16px;font-weight:600;border-radius:99px}.chips [aria-pressed=true]{background:var(--sel);border-color:var(--g)}.chips i{font-style:normal;color:var(--mut)}
+.split{display:grid;grid-template-columns:5fr 7fr;gap:16px;align-items:start}#list{display:grid;gap:4px}.fi{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 16px;border-radius:10px}.fi:hover{background:var(--fill)}.fi[aria-pressed=true]{background:var(--sel)}.fi b{display:block;line-height:1.3;font-weight:600}.fi small{color:var(--mut);font-size:14px}.fi.todo small{color:var(--at);font-weight:600}
+.detail{position:sticky;top:20px;background:var(--fill);border-radius:14px;padding:clamp(20px,2.4vw,32px);display:grid;gap:16px;max-height:calc(100vh - 40px);overflow:auto}.detail h2{font-size:clamp(21px,2.1vw,26px);margin:0}
+.para b,.tip b,.ba b,.rep b{display:block;font-weight:650;margin-bottom:2px}.where{color:var(--mut)}.aid b{font-weight:650;margin-right:4px}.aid small{display:block;font-size:14px;color:var(--mut)}.aid .lk{padding:0}.tip{background:var(--gs);border-radius:10px;padding:14px 16px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ba>div{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}.ba>div:last-child{background:var(--gs)}.ba.one{grid-template-columns:1fr}.shot{display:block;width:100%;background:none;border:0;padding:0;margin-top:8px;text-align:left}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}.shot small{color:var(--mut);font-size:14px;text-decoration:underline}
+.choice{display:flex;flex-wrap:wrap;gap:8px}.choice button{border:1px solid light-dark(#c3ccc7,#46534d);background:none;min-height:48px;padding:0 18px;font-weight:600}.choice button:first-child{background:var(--g);border-color:var(--g);color:var(--ong)}.choice [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+/* History */
+.day{margin-bottom:26px}.day h3{font-size:19px;margin-bottom:8px}.day ul{background:var(--fill);border-radius:14px;padding:8px 20px}.day li{display:grid;grid-template-columns:52px 60px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.day li:last-child{border:0}.day time,.day span{color:var(--mut);font-size:14px;padding-top:2px}.day .done p{font-weight:600}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.dec li{background:var(--fill);border-radius:12px;padding:18px}.dec b{font-weight:600;display:block;margin-bottom:6px}.dec small{color:var(--mut);font-size:14px}.about{max-width:820px;display:grid;gap:10px}.lead{font-size:18px}.about details{background:var(--fill);border-radius:12px;padding:16px 20px}.about summary{font-weight:600;cursor:pointer}.about li{padding:5px 0}
+/* The short message, and review mode */
+#say{position:fixed;left:50%;bottom:22px;translate:-50%;background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:99px;font-weight:600;z-index:20;max-width:90vw}#say button{background:none;border:0;text-decoration:underline;margin-left:14px;font-weight:600;color:inherit}
+#rv{position:fixed;inset:0;background:var(--fill);z-index:10;display:flex;flex-direction:column;color:var(--ink)}
+#rv header{display:flex;align-items:center;gap:20px;padding:16px max(20px,4vw);font-weight:600}#rv header>span{white-space:nowrap}#rv header>button,.move button,.end .row button:not(.main){background:none;border:0;min-height:44px;font-weight:600}
+.pips{flex:1;display:flex;gap:4px}.pips button{flex:1;height:28px;border:0;background:linear-gradient(light-dark(#d3dad6,#35413b),light-dark(#d3dad6,#35413b)) center/100% 6px no-repeat;padding:0;border-radius:4px}.pips .done{background-image:linear-gradient(var(--g),var(--g))}.pips .here{background-image:linear-gradient(currentColor,currentColor)}
+#rv main{flex:1;overflow:auto;padding:4px max(16px,4vw) 20px;display:grid;align-items:center}#rv article{border:1px solid var(--line);width:100%;max-width:820px;margin:auto;display:grid;gap:18px;background:var(--bg);color:var(--ink);border-radius:16px;padding:clamp(22px,4vw,48px);animation:in .2s ease-out}@keyframes in{from{opacity:0;translate:0 26px}}
+.kind{font-weight:600;color:var(--g)}.kind span{color:var(--mut);font-weight:400;margin-left:12px}#rv h2{font-size:clamp(23px,2.8vw,32px)}#rv label{font-weight:600;margin-bottom:-10px}textarea{width:100%;border:0;background:var(--fill);padding:14px;border-radius:10px;resize:vertical}
+#rv footer{padding:0 max(16px,4vw) 20px}#rv footer>div{max-width:820px;margin:auto}#rv .choice button{background:var(--bg);flex:1 1 130px;min-height:54px}#rv .choice button:first-child{background:var(--g);color:var(--ong);border-color:var(--g)}#rv .choice button:hover{border-color:var(--ink)}.move{display:flex;justify-content:center;gap:26px;margin-top:6px!important}.move button{padding:0}button:disabled{opacity:.35;cursor:default}
+kbd{font:600 13px "Schibsted Grotesk",sans-serif;opacity:.6;margin-left:8px}.end .row{display:flex;flex-wrap:wrap;gap:20px}
+@media(hover:none){kbd{display:none}}
+@media(max-width:1080px){.fy{grid-template-columns:1fr}.board{grid-template-columns:1fr}.nowc{order:-1}}
+@media(max-width:900px){body{display:block;padding-bottom:76px}.side{position:static;padding:18px 20px 4px;display:flex;justify-content:space-between;align-items:center}#name,.live{padding:0}#nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);grid-template-columns:repeat(5,auto);padding:8px 4px;z-index:4}#nav a{justify-content:center;gap:6px;padding:12px 5px;font-size:14px}#view{padding:12px 16px 40px}.split{grid-template-columns:1fr}.detail{position:static;max-height:none;order:-1}#say{bottom:90px}}
+@media(max-width:680px){.bento{grid-template-columns:1fr}.copy{flex-direction:column}.ba{grid-template-columns:1fr}.day li{grid-template-columns:46px 1fr}.day p{grid-column:1/-1}.seg{gap:2px}.ways{grid-template-columns:1fr}.wide p{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Notes, states, and small screens */
+.nt{display:grid;gap:8px}.nt small{color:var(--mut);font-size:14px}.nt label{font-weight:600}#rv .nt label{margin:0}.detail textarea,.nowc textarea{background:var(--bg);color:var(--ink)}
+#name small{display:block;font-size:14px;font-weight:400;color:var(--mut);line-height:1.35;margin-top:4px}.warn .lk{min-height:32px}.ways.one{grid-template-columns:minmax(0,760px)}.tall{min-height:48px}
+.it textarea{background:var(--fill)}.pink.wide h2{margin:0}#rv footer{padding-top:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){.detail.auto{display:none}#name small{display:none}}
 </style>
 </head>
 <body>
-
-<header class="top"><div class="wrap">
-  <div class="eyebrow" id="eyebrow"></div>
-  <h1 id="title">Loading the plan</h1>
-  <p class="nowline" id="now"></p>
-  <div class="prog"><div class="bar" aria-hidden="true"><i id="bar"></i></div><span id="progtext"></span></div>
-  <ol class="strip" id="strip" aria-label="Phases"></ol>
-  <div class="duo">
-    <div class="panel" id="nextbox"></div>
-    <div class="panel attn" id="needbox"></div>
-  </div>
-</div></header>
-
-<nav class="jump" aria-label="Sections"><div class="wrap">
-  <a href="#phases">Phases</a>
-  <a href="#checks" id="nav-checks" hidden>Your checks<span class="n" id="n-checks" hidden></span></a>
-  <a href="#findings">Findings<span class="n" id="n-findings" hidden></span></a>
-  <a href="#foryou">For you<span class="n" id="n-foryou" hidden></span></a>
-  <a href="#decisions">Decisions</a>
-  <a href="#log">Log</a>
-  <a href="#review">About the review</a>
-</div></nav>
-
-<main class="wrap">
-
-<section id="phases">
-  <div class="sh"><h2>Phases</h2><p>Each phase is one fresh session. Set the model and effort shown, paste the command, and read the report before starting the next one.</p></div>
-  <div class="cards" id="phase-list"></div>
-</section>
-
-<section id="checks" hidden>
-  <div class="sh"><h2>Your checks</h2><p>Everything the phases changed that a visitor can see, collected in one place. Look at each one on the site, then say whether it is right. Nothing is released while a check is open.</p></div>
-  <div class="kbar"><div class="mbar" aria-hidden="true"><i id="k-bar"></i></div><span id="k-count"></span><button type="button" class="btn ghost" id="k-all">All of these look right</button></div>
-  <p class="verdict" id="k-verdict" hidden></p>
-  <div class="klist" id="check-list"></div>
-</section>
-
-<section id="findings">
-  <div class="sh"><h2>Findings, ideas, and requests</h2><p>Open a row to read it and decide. Your answer is saved on this page; the next session copies it into the record.</p></div>
-  <div class="tools">
-    <label class="fl grow">Search<input type="search" id="f-q" placeholder="Search titles, files, and text"></label>
-    <label class="fl">Area<select id="f-area"><option value="">All areas</option></select></label>
-    <label class="fl">Level<select id="f-sev"><option value="">All levels</option><option>critical</option><option>major</option><option>minor</option><option>high</option><option>medium</option><option>low</option><option>must</option><option>should</option><option>could</option></select></label>
-    <label class="fl">Decision<select id="f-dec"><option value="">All decisions</option><option>pending</option><option>approved</option><option>deferred</option><option>rejected</option><option>discuss</option></select></label>
-    <label class="fl">Kind<select id="f-type"><option value="">Everything</option><option value="finding">Findings</option><option value="proposal">Ideas</option><option value="request">Requests</option></select></label>
-  </div>
-  <div class="count"><span id="f-count"></span>
-    <button type="button" class="btn ghost" id="f-clear" hidden>Clear filters</button>
-    <button type="button" class="btn ghost" id="f-reco">Accept every recommendation that is still pending</button>
-    <button type="button" class="btn ghost" id="f-copy">Copy my decisions</button>
-  </div>
-  <div class="list" id="finding-list"></div>
-  <p class="empty" id="f-empty" hidden>No item matches these filters.</p>
-</section>
-
-<section id="foryou">
-  <div class="sh"><h2>For you</h2><p>Questions the sessions could not settle, and tasks only you can do.</p></div>
-  <div class="box msg">
-    <h3>A message for the next session</h3>
-    <p class="small mut">Anything that does not belong to one item: an instruction, a correction, or a new wish. The next session reads it, records it, and says here what it did.</p>
-    <textarea id="msg-new" placeholder="For example: set the English Terms date to December 2026 so both languages match." aria-label="Message for the next session"></textarea>
-    <div class="row"><button type="button" class="btn" id="msg-save">Save message</button></div>
-    <ul id="m-list"></ul>
-  </div>
-  <div class="box" id="c-box" hidden><h3>Changes to the plan</h3><p class="small mut">A session cannot change a later phase without your yes. An automatic run stops at an open one.</p><ul id="c-list"></ul></div>
-  <div class="cols">
-    <div class="box"><h3>Questions from the sessions</h3><ul id="q-list"></ul></div>
-    <div class="box"><h3>Your tasks</h3><ul id="t-list"></ul></div>
-    <div class="box"><h3>To check by hand after release</h3><ul id="h-list"></ul></div>
-  </div>
-</section>
-
-<section id="decisions">
-  <div class="sh"><h2>Decisions</h2><p>Settled choices. Every session reads these before it asks anything.</p></div>
-  <div class="tbl"><table><thead><tr><th>ID</th><th>Date</th><th>Decision</th><th>By</th></tr></thead><tbody id="d-rows"></tbody></table></div>
-</section>
-
-<section id="log">
-  <div class="sh"><h2>Log</h2><p>One line per event, newest first.</p></div>
-  <div class="tools"><label class="fl">Show<select id="l-phase"><option value="">Everything</option></select></label></div>
-  <ol class="log" id="log-list"></ol>
-</section>
-
-<section id="review">
-  <div class="sh"><h2>About the review</h2><p id="summary"></p></div>
-  <div class="cols">
-    <div class="box"><h3>Scope</h3><ul id="scope-list"></ul></div>
-    <div class="box"><h3>Checked</h3><ul id="checked-list"></ul></div>
-    <div class="box"><h3>Not run</h3><ul id="notrun-list"></ul></div>
-    <div class="box" id="keep-box" hidden><h3>Keep as is</h3><ul id="keep-list"></ul></div>
-    <div class="box" id="base-box" hidden><h3>Baseline</h3><ul id="base-list"></ul></div>
-  </div>
-  <div class="tbl"><table><tbody id="facts-rows"></tbody></table></div>
-</section>
-
-</main>
-<div id="toast" role="status" hidden></div>
-
+<header class="side"><span id="name">Loading</span><nav id="nav" aria-label="Views"></nav><span class="live" id="built"></span></header>
+<div id="view"></div>
+<div id="say" role="status" hidden></div>
 <script>
 /* ---------- Small helpers ---------- */
-// Build an element from a tag, attributes, and children. Text is always set as text, never as markup,
-// because everything shown here comes from a data file written by sessions.
-function el(tag, attrs, kids) {
-  var n = document.createElement(tag);
-  for (var k in (attrs || {})) {
-    var v = attrs[k];
-    if (v === false || v == null) continue;
-    if (k === 'text') n.textContent = v;
-    else if (k === 'rich') rich(n, v);
-    else if (k === 'class') n.className = v;
-    else if (k.slice(0, 5) === 'data-' || k.slice(0, 5) === 'aria-' || k === 'href' || k === 'id' || k === 'type' || k === 'for' || k === 'placeholder' || k === 'hidden' || k === 'open' || k === 'role') n.setAttribute(k, v === true ? '' : v);
-    else n[k] = v;
-  }
-  [].concat(kids || []).forEach(function (c) { if (c != null && c !== false) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
-  return n;
-}
+const $ = (s, r = document) => r.querySelector(s);
+// Everything shown here comes from a data file written by sessions, or from the page database, so it is escaped
+// before it joins any markup.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Text from the record with its links clickable and its `code` set as code. Everything else stays plain text.
-function rich(n, text) {
-  String(text).split(/(https:\/\/[^\s<>"'`]+|`[^`\n]+`)/).forEach(function (s, i) {
-    if (!(i % 2)) { if (s) n.appendChild(document.createTextNode(s)); return; }
-    if (s[0] === '`') { n.appendChild(el('code', { text: s.slice(1, -1) })); return; }
-    // Punctuation that ends the sentence is not part of the address.
-    var tail = (/[).,;:!?\]]+$/.exec(s) || [''])[0], url = tail ? s.slice(0, -tail.length) : s;
-    n.appendChild(el('a', { href: url, target: '_blank', rel: 'noopener', text: url.replace(/^https:\/\//, '') }));
-    if (tail) n.appendChild(document.createTextNode(tail));
-  });
+const rich = s => String(s ?? '').split(/(https:\/\/[^\s<>"'`]+|`[^`\n]+`)/).map((t, i) => {
+  if (!(i % 2)) return esc(t).replace(/\n/g, '<br>');
+  if (t[0] === '`') return `<code>${esc(t.slice(1, -1))}</code>`;
+  // Punctuation that ends the sentence is not part of the address.
+  const tail = (/[).,;:!?\]]+$/.exec(t) || [''])[0], url = tail ? t.slice(0, -tail.length) : t;
+  return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace('https://', ''))}</a>${esc(tail)}`;
+}).join('');
+const n = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const words = t => String(t || '').replace(/\s+/g, ' ').trim();
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = s => { const m = /^(\d+)-(\d+)-(\d+)/.exec(s || ''); return m ? +m[3] + ' ' + MONTHS[m[2] - 1] : s || ''; };
+// Log lines carry local time as "YYYY-MM-DD HH:MM". A line with a date only gives no time, so it is skipped.
+const at = s => { const m = /^(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null; };
+const span = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; };
+// The first sentence of a text, for a preview.
+const first = (s, max = 150) => {
+  const t = String(s || ''), m = t.match(/^.{20,}?[.!?](?=\s|$)/), r = m ? m[0] : t;
+  return r.length > max ? r.slice(0, max).replace(/\s\S*$/, '') + '…' : r;
+};
+
+/* ---------- Drawing ---------- */
+// Every view is written as text and then compared with what is on the screen; only what differs is touched.
+// So a field being typed in, an open row, and the scroll position all survive a redraw. "data-key" names a part
+// that must stay the same element when parts around it come and go.
+function put(node, html) { const t = document.createElement('template'); t.innerHTML = html; morph(node, t.content); }
+function morph(a, b) {
+  const keyed = {};
+  for (const c of a.children) if (c.dataset.key) keyed[c.dataset.key] = c;
+  let x = a.firstChild;
+  for (const y of [...b.childNodes]) {
+    const key = y.dataset && y.dataset.key;
+    const m = key ? keyed[key] : x && x.nodeName === y.nodeName && !(x.dataset && x.dataset.key) ? x : null;
+    if (!m || m.nodeName !== y.nodeName) { a.insertBefore(y, x); continue; }
+    if (m === x) x = x.nextSibling; else a.insertBefore(m, x);
+    patch(m, y);
+  }
+  while (x) { const after = x.nextSibling; x.remove(); x = after; }
 }
-function $(id) { return document.getElementById(id); }
-function fill(node, kids) { node.textContent = ''; [].concat(kids).forEach(function (c) { if (c) node.appendChild(c); }); }
-function listInto(node, items, emptyText) {
-  fill(node, items.length ? items.map(function (t) { return el('li', { rich: t }); }) : [el('li', { class: 'empty', text: emptyText || 'Nothing yet.' })]);
-}
-var toastTimer;
-// With "undo", the message stays longer and offers to take the action back.
-function toast(msg, undo) {
-  var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer);
-  if (undo) t.appendChild(el('button', { type: 'button', text: 'Undo', onclick: function () { t.hidden = true; undo(); } }));
-  toastTimer = setTimeout(function () { t.hidden = true; }, undo ? 12000 : 2600);
-}
-// Ask before one click answers many items. The question replaces the button, because the page cannot open a dialog.
-function askFirst(btn, question, yes) {
-  if (btn.nextSibling && btn.nextSibling.className === 'ask') return;
-  function close() { box.remove(); btn.style.display = ''; }
-  var box = el('span', { class: 'ask', role: 'group', 'aria-label': question }, [el('span', { text: question }),
-    el('button', { type: 'button', class: 'btn acc', text: 'Yes', onclick: function () { close(); yes(); } }),
-    el('button', { type: 'button', class: 'btn ghost', text: 'Cancel', onclick: function () { close(); btn.focus(); } })]);
-  btn.style.display = 'none'; btn.after(box); box.querySelector('button').focus();
-}
-// Copy text from a click. If the browser refuses, say so instead of failing silently.
-function copy(text, okMsg) {
-  try { navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { toast('Copy was refused. Select the text and copy it by hand.'); }); }
-  catch (e) { toast('Copy was refused. Select the text and copy it by hand.'); }
+function patch(m, y) {
+  if (m.nodeType !== 1) { if (m.data !== y.data) m.data = y.data; return; }
+  const busy = m === document.activeElement, field = /^(TEXTAREA|INPUT|SELECT)$/.test(m.nodeName);
+  if (busy && field) return; // never touch what the owner is typing in
+  // Whether a row is open, and how tall a field was dragged, belong to the reader.
+  const mine = name => (m.nodeName === 'DETAILS' && name === 'open') || (m.nodeName === 'TEXTAREA' && name === 'style');
+  for (const t of [...m.attributes]) if (!y.hasAttribute(t.name) && !mine(t.name)) m.removeAttribute(t.name);
+  for (const t of y.attributes) if (!mine(t.name) && m.getAttribute(t.name) !== t.value) m.setAttribute(t.name, t.value);
+  if (m.nodeName !== 'TEXTAREA') morph(m, y);
+  if (field && m.value !== y.value) m.value = y.value;
 }
 
 /* ---------- State ---------- */
-// S is everything the viewer changed that is not saved yet. It is handed to the host so a republish
-// of this page (sessions republish it often) does not wipe a half-written note or the chosen filters.
-var S = { filters: { q: '', area: '', sev: '', dec: '', type: '' }, logPhase: '', notes: {} };
-var D = null;          // the plan data, from data.json
-var answers = {};      // the owner's saved answers: { id: { answer, note, done, updated } }
-var db = null;         // the page database, when this view has one
-var STATUS_CLASS = { 'completed': 'ok', 'in progress': 'run', 'blocked': 'bad', 'partial': 'warn', 'waiting for owner': 'warn', 'not started': '' };
-var LEVEL_CLASS = { critical: 'bad', major: 'warn', minor: '', high: 'acc', medium: 'acc', low: '', must: 'acc', should: 'acc', could: '' };
-// The three kinds of item share one list: findings from a review, ideas the session had, and requests the owner brought.
-function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
-function kindOf(f) { return f.type === 'proposal' ? 'proposal' : f.type === 'request' ? 'request' : 'finding'; }
-var DEC_CLASS = { approved: 'ok', rejected: 'bad', deferred: '', discuss: 'warn', pending: 'warn' };
-var CHOICES = [['approved', 'Approve'], ['deferred', 'Defer'], ['rejected', 'Reject'], ['discuss', 'Discuss']];
+let D = null;          // the plan data, from data.json
+let IX = {};           // every item the owner can answer: { id: { k: kind, x: item } }
+let answers = {};      // the owner's answers: { id: { answer, note, done, updated } }
+let live = {};         // done-when items reported by a running phase since the page was built: { 'P03-2': { text, at } }
+let db = null;         // the page database, when this view has one and has answered
+let link = 'wait';     // the database: 'wait' while connecting, 'on', or 'off'
+const past = [];       // what "Undo" takes back, newest last
+const marks = {};      // a short word under a note field: saving, or why it was not saved
+const CLEAR = { q: '', state: '', kind: '', area: '', level: '' };
+// S is what the reader changed and has not saved. It is handed to the host, so a new version of this page
+// (sessions publish one often) does not wipe a half-written note, the open view, or the filters.
+let S = { view: 'now', drafts: {}, filter: { ...CLEAR }, open: null, drawer: null, review: null, how: 'vscode', pick: null, logPhase: '', tab: 'log', allDone: false, ask: null };
 
-// The decision that currently applies to a finding: the owner's answer on this page wins over the record
-// until a session copies it into the record.
-// Log lines carry local time as "YYYY-MM-DD HH:MM". A line with a date only gives no time, so it is skipped.
-function stamp(s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null; }
-function span(ms) { var mins = Math.max(1, Math.round(ms / 60000)); if (mins < 60) return mins + ' min'; var h = Math.floor(mins / 60), r = mins % 60; return h + ' h ' + (r < 10 ? '0' : '') + r + ' min'; }
-var STALE_AFTER = 2 * 60 * 60 * 1000; // a running phase with no news for two hours has probably lost its session
-// Timing of one phase, from its own log lines: how long it was worked on, and when it was last heard from.
-// The time between "blocked" or "done" and the "resumed" that follows is waiting, usually for the owner, and does
-// not count. Work that goes on after "done", such as repairs after the second helper's check, does.
-function timing(p) {
-  var from = null, end = null, last = null, total = 0, began = false;
-  D.log.forEach(function (l) {
-    if (l.phase !== p.id) return;
-    var t = stamp(l.when); if (t == null) return;
-    if (l.kind === 'start' || l.kind === 'resumed') {
-      // A session that stopped without a closing line counts up to the last thing it logged.
-      if (from != null) total += Math.max(0, (end != null ? end : last) - from);
-      from = t; end = null; began = true;
-    } else if (l.kind === 'blocked') { if (from != null) total += Math.max(0, t - from); from = null; end = null; }
-    else if (l.kind === 'done') { if (from == null && began) from = t; end = t; }
-    else if (from == null && began && l.kind !== 'decision') from = t;
-    last = t;
-  });
-  var running = p.status === 'in progress';
-  if (from != null) { if (running) total += Math.max(0, Date.now() - from); else if (end != null) total += Math.max(0, end - from); }
-  var took = total > 0 || (began && end != null) ? total : null;
-  var heard = Math.max(last || 0, stamp(D.meta.built) || 0);
-  return { took: took, running: running, stale: running && heard > 0 && Date.now() - heard > STALE_AFTER, quiet: heard ? Date.now() - heard : 0 };
-}
-function met(p) { return p.doneWhen.filter(function (d) { return d.done; }).length; }
+const KIND = { gate: 'Your turn', change: 'Plan change', question: 'Question', decide: 'Decision', check: 'Check', task: 'Task for you' };
+const CHOICES = {
+  gate: [['approved', 'Done, go ahead']],
+  change: [['approved', 'Approve'], ['rejected', 'Reject']],
+  question: [['use', 'Use the recommendation'], ['own', 'Save my answer']],
+  decide: [['approved', 'Approve'], ['deferred', 'Defer'], ['rejected', 'Reject'], ['discuss', 'Discuss']],
+  check: [['approved', 'Looks right'], ['change', 'Change it']],
+  task: [['done', 'Done']]
+};
+
+/* ---------- What the owner answered ---------- */
 // Once a session has copied an answer, the record counts and not the stored answer: the item may have been decided
 // again in a session, or opened again, since. The key is the one scripts/lib.mjs makes.
-function keyOf(a) { return JSON.stringify([a.answer || '', a.note || '', a.done == null ? '' : a.done, a.updated || '']); }
-function live(id) { var a = answers[id]; return a && !(D.copied && D.copied[id] === keyOf(a)) ? a : null; }
+const keyOf = a => JSON.stringify([a.answer || '', a.note || '', a.done == null ? '' : a.done, a.updated || '']);
+const fresh = id => { const a = answers[id]; return a && !(D.copied && D.copied[id] === keyOf(a)) ? a : null; };
+// What the record holds for an item, in the words the buttons use.
+function recorded({ k, x }) {
+  if (k === 'question') return x.answer ? 'answered' : 'pending';
+  if (k === 'task') return x.done ? 'done' : 'pending';
+  if (k === 'gate') return x.status === 'completed' ? 'approved' : 'pending';
+  if (k === 'change') return (/^(approved|rejected)/.exec(x.status) || ['pending'])[0];
+  return x.decision || 'pending';
+}
+// What counts now: a new answer on this page, or else the record.
+function current(i) {
+  const a = fresh(i.x.id);
+  if (i.k === 'question') return a && a.note != null ? (a.note ? 'answered' : 'pending') : recorded(i);
+  if (i.k === 'task') return a && a.done != null ? (a.done ? 'done' : 'pending') : recorded(i);
+  return a && a.answer ? a.answer : recorded(i);
+}
+const decision = f => current({ k: 'decide', x: f });
 // The answer a new one is built on. For an item that was opened again, that is a clean sheet.
-function baseOf(id) {
-  if (live(id)) return answers[id];
-  var x = [].concat(D.findings, D.checks || [], D.changes || []).filter(function (i) { return i.id === id; })[0];
-  return x && /^pending/.test(x.decision || x.status) ? {} : answers[id] || {};
-}
-function noteOf(id) { return baseOf(id).note || ''; }
-function decisionOf(f) { var a = live(f.id); return a && a.answer ? a.answer : f.decision; }
-function isCopied(f) { var a = live(f.id); return !a || !a.answer || a.answer === f.decision; }
-function changeOf(c) { var a = live(c.id); return a && a.answer ? a.answer : /^(approved|rejected)/.test(c.status) ? c.status : 'pending'; }
-function doneOf(t) { var a = live(t.id); return a && a.done != null ? !!a.done : t.done; }
-function dayOf(a) { var d = new Date(a.updated); return /T/.test(a.updated || '') && !isNaN(d) ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }) : a.updated; }
-function levelOf(f) { return f.severity || f.value || f.priority || ''; }
+const baseOf = i => (fresh(i.x.id) || recorded(i) !== 'pending' ? answers[i.x.id] || {} : {});
+const noteOf = i => { const a = fresh(i.x.id); return a && a.note != null ? a.note : i.k === 'question' ? i.x.answer : baseOf(i).note || ''; };
+// "Discuss" in the record waits for the owner again; "discuss" just chosen here waits for a session.
+const isOpen = i => { const v = current(i), a = fresh(i.x.id); return v === 'pending' || (v === 'discuss' && !(a && a.answer)); };
+// Everything that waits for the owner, in the order it unblocks the work.
+const queue = () => Object.keys(KIND).flatMap(k => Object.values(IX).filter(i => i.k === k && isOpen(i) && (k !== 'gate' || i.x.status === 'waiting for owner')));
+const WORD = { gate: 'step', change: 'plan change', question: 'question', decide: 'decision', check: 'check', task: 'task' };
+const breakdown = q => Object.keys(WORD).map(k => [q.filter(i => i.k === k).length, WORD[k]]).filter(p => p[0]).map(p => n(...p));
+const sentMessages = () => { const seen = new Set(D.messages.map(m => m.id)); return Object.keys(answers).filter(id => /^M-/.test(id) && answers[id].note && !seen.has(id)).sort(); };
+// The answers no session has copied yet. The record may wrap a note differently, so only the words are compared.
+const waiting = () => Object.values(IX).filter(i => {
+  const a = fresh(i.x.id); if (!a) return false;
+  if (current(i) !== recorded(i)) return true;
+  const kept = i.k === 'question' ? i.x.answer : i.k === 'decide' ? i.x.decisionNote : i.k === 'check' ? i.x.note : '';
+  return !!a.note && !words(kept).includes(words(a.note));
+}).map(i => i.x.id).concat(sentMessages());
 
-/* ---------- Saving the owner's answers ---------- */
-// Answers live in the page database so a session can read them. Where this view has no database,
-// they stay in this browser and the "Copy my decisions" button carries them to a session.
-var NOT_SAVED = 'Could not save. Only the owner of this page can save answers.';
-var stored = {};       // what the database is known to hold, to fall back to when a save fails
-var early = {};        // answers given before the database connected; they are sent once it has
-function saveAnswer(id, patch) {
-  var next = Object.assign({}, baseOf(id), patch, { updated: new Date().toISOString() });
-  answers[id] = next;
-  if (db) {
-    return db.doc('owner/' + id).set(next).then(function () { stored[id] = next; return 'Saved on this page.'; }, function () {
-      // Show what is really saved, never an answer that was refused.
-      if (answers[id] === next) { if (stored[id]) answers[id] = stored[id]; else delete answers[id]; }
-      return NOT_SAVED;
-    });
-  }
-  early[id] = Object.assign({}, early[id] || {}, patch);
-  try { localStorage.setItem('pf-answers:' + D.meta.plan, JSON.stringify(answers)); } catch (e) {}
-  return Promise.resolve('Kept in this browser only. Use "Copy my decisions" to hand it to a session.');
+/* ---------- Saving ---------- */
+// Answers live in the page database, where a session reads them. While this view has no database they stay in this
+// browser, and "Copy my answers" carries them to a session.
+const REFUSED = 'Not saved. Only the owner of this page can save answers.';
+const early = new Set(); // answers given while there was no database; they are sent once there is one
+let stored = {};       // what the database is known to hold, to fall back to when a save fails
+const sending = {};    // answers on their way to the database: a snapshot taken before they arrive must not hide them
+const line = {};       // one write at a time per answer, in the order they were given
+const localKey = () => 'pf-answers:' + D.meta.plan;
+function keepLocal() { try { localStorage.setItem(localKey(), JSON.stringify(answers)); } catch (e) { /* no storage in this view */ } }
+function write(id, doc) {
+  answers[id] = sending[id] = doc;
+  line[id] = (line[id] || Promise.resolve()).then(() => db.doc('owner/' + id).set(doc)).then(() => { stored[id] = doc; return true; }, () => {
+    // Show what is really saved, never an answer that was refused.
+    if (answers[id] === doc) { if (stored[id]) answers[id] = stored[id]; else delete answers[id]; }
+    return false;
+  }).then(ok => { if (sending[id] === doc) delete sending[id]; return ok; });
+  return line[id];
 }
-// Add the note to an answer only when the owner has typed one that is not saved yet.
-// Without this, choosing a button would replace a saved note with whatever the field happens to show.
-function withDraft(id, patch) { if (S.notes[id] != null) patch.note = S.notes[id].trim(); return patch; }
-// Answer many items at once, and offer to take it back. Taking it back restores each earlier answer, or "pending":
-// the document is not deleted, so a session that already copied the answer sees that it was withdrawn.
-function answerAll(list, patchOf, repaint, done) {
-  var before = {};
-  list.forEach(function (x) { before[x.id] = { answer: x.decision, note: noteOf(x.id) }; });
-  function run(make, text, undo) {
-    return Promise.all(list.map(function (x) {
-      var sent = S.notes[x.id];
-      return saveAnswer(x.id, make(x)).then(function (m) { settle(x.id, m, sent); return m; });
-    })).then(function (msgs) { repaint(); if (msgs.indexOf(NOT_SAVED) > -1) toast(NOT_SAVED); else toast(text, undo); });
-  }
-  return run(patchOf, done, function () { run(function (x) { return before[x.id]; }, plural(list.length, 'answer') + ' taken back.'); });
-}
-// After a save: forget the draft that was sent, but keep it when the save failed or the owner has typed on.
-function settle(id, msg, sent) { if (msg === NOT_SAVED) return false; if (S.notes[id] === sent) delete S.notes[id]; return true; }
-
-/* ---------- What to copy for a phase ---------- */
-// Three things, in the order they are used: the line that starts Claude Code on the right model and effort,
-// the command that runs the phase, and a full prompt for a session where the skill did not load.
-function copyRows(p, primary) {
-  function btn(label, text, done, cls) { return el('button', { type: 'button', class: 'btn ' + cls, text: label, onclick: function () { copy(text, done); } }); }
-  return el('div', { class: 'copies' }, [
-    el('div', { class: 'cmd' }, [el('code', { text: p.startLine }), btn('Copy start line', p.startLine, 'Start line copied. Paste it in the terminal.', 'ghost')]),
-    el('div', { class: 'cmd' }, [el('code', { text: p.command }), btn('Copy command', p.command, 'Command copied. Paste it in the session.', primary ? 'acc' : 'ghost')]),
-    el('div', { class: 'row' }, [btn('Copy full prompt', p.fullPrompt, 'Full prompt copied.', 'ghost'), el('span', { class: 'small mut', text: 'Only for a session where the skill did not load.' })])
-  ]);
-}
-
-/* ---------- Notes that save by themselves ---------- */
-// Any note field saves a moment after the owner stops typing, and when the field is left.
-// A note never needs a decision beside it: it can be a comment, a correction, or a question.
-var noteTimers = {};
-function watchNote(id, field) {
-  var mark = el('span', { class: 'saved small mut', id: 'saved-' + id });
-  function save() {
-    clearTimeout(noteTimers[id]);
-    if (S.notes[id] == null) return;
-    var sent = S.notes[id], text = sent.trim();
-    saveAnswer(id, { note: text }).then(function (m) {
-      if (!settle(id, m, sent)) mark.textContent = 'Note not saved. Only the owner of this page can save answers.';
-      else if (S.notes[id] == null) mark.textContent = !db ? m : text ? 'Note saved.' : 'Note cleared.';
-      renderNeeds();
-    });
-  }
-  field.addEventListener('input', function () { S.notes[id] = field.value; mark.textContent = 'Saving…'; clearTimeout(noteTimers[id]); noteTimers[id] = setTimeout(save, 1200); });
-  field.addEventListener('blur', save);
-  return mark;
-}
-// Fill the note fields from the saved answers. A field holding a draft is left alone, and so is one that
-// already shows the note, so the cursor never moves while the owner is typing.
-function paintNotes() {
-  function put(id, recorded) {
-    var n = $('note-' + id); if (!n || S.notes[id] != null) return;
-    var want = noteOf(id) || recorded || '';
-    if (n.value.trim() !== want.trim()) n.value = want;
-  }
-  D.findings.forEach(function (f) { put(f.id); });
-  (D.checks || []).forEach(function (k) { put(k.id); });
-  (D.changes || []).forEach(function (c) { put(c.id); });
-  D.questions.forEach(function (q) { put(q.id, q.answer); });
-}
-// How many of the owner's answers on this page are not in the record yet.
-function unsynced() {
-  var n = 0;
-  // The record may wrap a note differently, so only the words are compared.
-  function words(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
-  function noteNew(a, recorded) { return a && a.note && words(recorded).indexOf(words(a.note)) === -1; }
-  D.findings.forEach(function (f) { var a = live(f.id); if (a && ((a.answer && a.answer !== f.decision) || noteNew(a, f.decisionNote))) n++; });
-  (D.changes || []).forEach(function (c) { var a = live(c.id); if (a && ((a.answer && c.status.indexOf(a.answer) !== 0) || a.note)) n++; });
-  (D.checks || []).forEach(function (k) { var a = live(k.id); if (a && ((a.answer && a.answer !== k.decision) || noteNew(a, k.note))) n++; });
-  D.questions.forEach(function (q) { var a = live(q.id); if (a && a.note && words(a.note) !== words(q.answer)) n++; });
-  D.tasks.forEach(function (t) { var a = live(t.id); if (a && a.done != null && a.done !== t.done) n++; });
-  var handled = {}; (D.messages || []).forEach(function (m) { handled[m.id] = 1; });
-  Object.keys(answers).forEach(function (id) { if (id.slice(0, 2) === 'M-' && answers[id].note && !handled[id]) n++; });
-  return n;
-}
-
-/* ---------- Header ---------- */
-function renderTop() {
-  var m = D.meta;
-  fill($('eyebrow'), [m.project, 'Round ' + m.round, m.branch && 'Branch ' + m.branch, m.built ? 'Page updated ' + m.built : 'Updated ' + m.updated].filter(Boolean).map(function (t) { return el('span', { text: t }); }).concat(m.sample ? [el('span', { class: 'badge', text: 'Sample data' })] : []));
-  $('title').textContent = m.title;
-  $('now').textContent = D.now.text;
-  var done = D.phases.filter(function (p) { return p.status === 'completed'; }).length;
-  var decided = D.findings.filter(function (f) { return decisionOf(f) !== 'pending'; }).length;
-  // With no plan yet, progress counts decisions; once phases exist, it counts phases.
-  var total = D.phases.length || D.findings.length || 1, got = D.phases.length ? done : decided;
-  $('bar').style.width = Math.round(got / total * 100) + '%';
-  var spent = 0; D.phases.forEach(function (p) { var t = timing(p); if (t.took && !t.running) spent += t.took; });
-  $('progtext').textContent = D.phases.length ? done + ' of ' + D.phases.length + ' phases completed' + (spent ? ' · ' + span(spent) + ' of work' : '') : decided + ' of ' + D.findings.length + ' items decided';
-  $('strip').hidden = !D.phases.length;
-  fill($('strip'), D.phases.map(function (p) {
-    return el('li', {}, el('a', { href: '#' + p.id, 'data-s': timing(p).stale ? 'blocked' : p.status, 'data-k': p.kind }, [
-      el('b', {}, [el('span', { text: p.id }), el('span', { text: p.status === 'in progress' ? met(p) + ' of ' + p.doneWhen.length : p.kind })]),
-      el('span', { text: p.title })
-    ]));
-  }));
-  // Next action: the one thing to do now, with what to set and what to paste.
-  var next = D.phases.filter(function (p) { return p.id === D.now.next; })[0];
-  var nb = [el('h2', { text: 'Next session' })];
-  if (next) {
-    var running = next.status === 'in progress';
-    if (running) nb[0].textContent = 'Running now';
-    nb.push(el('p', { class: 'big', text: next.id + ' · ' + next.title }));
-    // While a phase runs, show how far it is: done-when items met, and the latest line it logged.
-    if (running) {
-      var last = D.log.filter(function (l) { return l.phase === next.id; }).pop();
-      nb.push(el('div', { class: 'mini' }, [el('div', { class: 'mbar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.round(met(next) / (next.doneWhen.length || 1) * 100) + '%' })), el('span', { text: met(next) + ' of ' + next.doneWhen.length + ' done-when items met' })]));
-      if (last) nb.push(el('p', { class: 'small mut', text: last.when + ' · ' + last.text }));
-      var tm = timing(next);
-      if (tm.took) nb.push(el('p', { class: 'small mut', text: 'Running for ' + span(tm.took) + '.' }));
-      // No news for a long time usually means the session ended without closing the phase.
-      if (tm.stale) nb.push(el('p', { class: 'stale', text: 'No update for ' + span(tm.quiet) + '. The session may have stopped. Open a new conversation and run /phase-flow status.' }));
-    }
-    nb.push(el('div', { class: 'row' }, [el('span', { class: 'chip', text: next.model + ' (' + next.resolved + ')' }), el('span', { class: 'chip', text: 'Effort: ' + next.effort }), el('span', { class: 'pill ' + (STATUS_CLASS[next.status] || ''), text: next.status })]));
-    if (next.command && !running) nb.push(copyRows(next, true));
-    // The same plan can also be run automatically: one session works through the phases until one needs the owner.
-    if (next.command && m.autoCommand && !running && m.autoStart) nb.push(el('p', { class: 'small mut', text: 'To run the remaining phases automatically, open the session with ' + m.autoStart + ', then paste:' }));
-    if (next.command && m.autoCommand && !running) nb.push(el('div', { class: 'cmd' }, [el('code', { text: m.autoCommand }), el('button', { type: 'button', class: 'btn ghost', text: 'Copy automatic run', onclick: function () { copy(m.autoCommand, 'Command copied. It runs phases until one needs you.'); } })]));
-  } else if (m.planCommand) {
-    // Review stage: there are no phases yet. The next step is the owner's decisions, then the plan.
-    nb[0].textContent = 'Next step';
-    nb.push(el('p', { class: 'big', text: 'Decide on the findings, then write the plan' }));
-    nb.push(el('div', { class: 'cmd' }, [el('code', { text: m.planCommand }), el('button', { type: 'button', class: 'btn acc', text: 'Copy command', onclick: function () { copy(m.planCommand, 'Command copied. Paste it in a new session after deciding.'); } })]));
-  } else nb.push(el('p', { class: 'big', text: 'Nothing to run.' }));
-  fill($('nextbox'), nb);
-}
-
-// What is waiting for the owner. Counted from the data so it can never disagree with the lists below.
-function renderNeeds() {
-  var pend = D.findings.filter(function (f) { return decisionOf(f) === 'pending'; }).length;
-  var disc = D.findings.filter(function (f) { return decisionOf(f) === 'discuss'; }).length;
-  var qs = D.questions.filter(function (q) { return !q.answer && !noteOf(q.id); }).length;
-  var ts = D.tasks.filter(function (t) { return !doneOf(t); }).length;
-  var cs = (D.changes || []).filter(function (c) { return changeOf(c) === 'pending'; }).length;
-  var gates = D.phases.filter(function (p) { return p.status === 'waiting for owner'; });
-  var lines = [];
-  if (pend) lines.push(el('a', { href: '#findings', text: pend + ' to decide' }));
-  if (disc) lines.push(el('a', { href: '#findings', text: disc + ' to discuss' }));
-  gates.forEach(function (g) { lines.push(el('a', { href: '#' + g.id, text: 'Gate ' + g.id + ': ' + g.title })); });
-  var kopen = (D.checks || []).filter(function (k) { return checkOf(k) === 'pending'; }).length;
-  if (kopen) lines.push(el('a', { href: '#checks', text: kopen + (kopen === 1 ? ' check to look at' : ' checks to look at') }));
-  var quiet = D.phases.filter(function (p) { return timing(p).stale; });
-  quiet.forEach(function (p) { lines.push(el('a', { href: '#' + p.id, text: p.id + ' has gone quiet' })); });
-  if (cs) lines.push(el('a', { href: '#foryou', text: plural(cs, 'plan change') }));
-  if (qs) lines.push(el('a', { href: '#foryou', text: qs + (qs === 1 ? ' question' : ' questions') }));
-  if (ts) lines.push(el('a', { href: '#foryou', text: ts + (ts === 1 ? ' task' : ' tasks') }));
-  var total = pend + disc + gates.length + quiet.length + kopen + cs + qs + ts;
-  var box = $('needbox');
-  box.className = 'panel' + (lines.length ? ' attn' : '');
-  fill(box, [el('h2', { text: 'Waiting for you' }), el('p', { class: 'big', text: total ? total + (total === 1 ? ' thing needs you' : ' things need you') : 'Nothing needs you now' }), el('div', { class: 'row' }, lines.map(function (a) { a.className = 'chip'; return a; }))]);
-  var u = unsynced();
-  if (u && D.meta.syncCommand) {
-    box.appendChild(el('p', { class: 'small' }, [el('b', { text: u + (u === 1 ? ' answer of yours is' : ' answers of yours are') + ' not in the record yet. ' }), 'The next session of any kind picks them up by itself. To update the record now, run this in a new conversation:']));
-    box.appendChild(el('div', { class: 'cmd' }, [el('code', { text: D.meta.syncCommand }), el('button', { type: 'button', class: 'btn', text: 'Copy sync command', onclick: function () { copy(D.meta.syncCommand, 'Command copied.'); } })]));
-  }
-  var nf = $('n-findings'); nf.hidden = !(pend + disc); nf.textContent = pend + disc;
-  var ny = $('n-foryou'); ny.hidden = !(cs + qs + ts); ny.textContent = cs + qs + ts;
-}
-
-/* ---------- Phases ---------- */
-function ul(title, items, ticks) {
-  if (!items || !items.length) return null;
-  return el('div', {}, [el('h4', { text: title }), el('ul', { class: ticks ? 'ticks' : '' }, items.map(function (i) {
-    return ticks ? el('li', { class: i.done ? 'done' : '' }, el('span', { rich: i.text })) : el('li', { rich: i });
-  }))]);
-}
-function renderPhases() {
-  if (!D.phases.length) { fill($('phase-list'), [el('p', { class: 'empty', text: 'No phases yet. The plan is written from the items you approve.' })]); return; }
-  fill($('phase-list'), D.phases.map(function (p) {
-    var gate = p.kind === 'gate';
-    var open = p.status === 'in progress' || p.status === 'blocked' || p.status === 'waiting for owner' || p.status === 'partial';
-    var head = el('summary', {}, [
-      el('span', { class: 'pid', text: p.id }),
-      el('h3', { text: p.title }),
-      el('div', { class: 'row' }, [
-        el('span', { class: 'chip kind', text: p.kind }),
-        !gate && el('span', { class: 'chip', text: p.model + ' · ' + p.effort }),
-        timing(p).took ? el('span', { class: 'chip', text: (timing(p).running ? 'Running ' : 'Took ') + span(timing(p).took) }) : null,
-        timing(p).stale ? el('span', { class: 'pill bad', text: 'no update for ' + span(timing(p).quiet) }) : null,
-        el('span', { class: 'pill ' + (STATUS_CLASS[p.status] || ''), text: p.status + (p.finished ? ' · ' + p.finished : p.status === 'in progress' ? ' · ' + met(p) + ' of ' + p.doneWhen.length : '') })
-      ])
-    ]);
-    var body = [el('p', { class: 'goal', text: p.goal })];
-    body.push(el('div', { class: 'tri' }, [ul('In scope', p.inScope), ul('Not in this phase', p.notIn), ul('Done when', p.doneWhen, true)]));
-    if (p.findings.length) body.push(el('div', { class: 'row' }, [el('span', { class: 'small mut', text: 'Covers' })].concat(p.findings.map(function (id) { return el('a', { class: 'chip', href: '#' + id, text: id, onclick: function () { openFinding(id); } }); }))));
-    var facts = [p.depends.length && 'Starts after: ' + p.depends.join(', '), p.expected && 'Expected: ' + p.expected, p.undo && 'To undo: ' + p.undo].filter(Boolean);
-    if (facts.length) body.push(el('p', { class: 'small mut', text: facts.join(' · ') }));
-    if (!gate) body.push(copyRows(p, false));
-    if (p.report) {
-      var r = p.report;
-      body.push(el('div', { class: 'rep' }, [ul('What changed', r.changed), ul('Numbers', r.numbers), ul('Checks', r.checks), ul('For you', r.forYou),
-        el('div', {}, [el('h4', { text: 'Commits' }), el('p', { class: 'mono', text: p.commits.join(' · ') || 'none' }), el('h4', { text: 'Next', style: 'margin-top:10px' }), el('p', { class: 'small', text: r.next })])]));
-      // A long list from the report, such as every changed string, folded away until it is wanted.
-      if (r.details && r.details.length) body.push(el('details', { class: 'more' }, [el('summary', { text: 'Details: ' + r.details.length + ' lines' }), el('ul', {}, r.details.map(function (d) { return el('li', { rich: d }); }))]));
-    } else if (!gate) body.push(el('p', { class: 'empty', text: p.status === 'in progress' ? 'The session writes its report when the phase ends.' : 'No report yet.' }));
-    return el('details', { class: 'card', id: p.id, 'data-k': p.kind, open: open }, [head, el('div', { class: 'cbody' }, body)]);
-  }));
-}
-
-/* ---------- Findings ---------- */
-function openFinding(id) { var d = $(id); if (d) d.open = true; }
-function decisionBlock(f) {
-  var state = el('p', { class: 'state', id: 'state-' + f.id });
-  var note = el('textarea', { id: 'note-' + f.id, placeholder: 'Write anything for the session: a reason, a correction, or a question. It saves by itself.', 'aria-label': 'Note for ' + f.id });
-  note.value = S.notes[f.id] != null ? S.notes[f.id] : noteOf(f.id);
-  var saved = watchNote(f.id, note);
-  var choices = el('div', { class: 'choices', role: 'group', 'aria-label': 'Decision for ' + f.id }, CHOICES.map(function (c) {
-    return el('button', { type: 'button', 'data-v': c[0], 'aria-pressed': 'false', text: c[1], onclick: function () {
-      var sent = S.notes[f.id];
-      saveAnswer(f.id, withDraft(f.id, { answer: c[0] })).then(function (msg) { var ok = settle(f.id, msg, sent); paintDecision(f); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); toast(ok ? f.id + ': ' + c[0] + '. ' + msg : msg); });
-    } });
-  }));
-  return el('div', { class: 'dec', id: 'dec-' + f.id }, [
-    el('p', { class: 'small' }, [el('b', { text: 'Recommendation: ' }), f.recommendation + '.']),
-    choices, note, saved, state
-  ]);
-}
-// Update one finding's decision controls in place, so a field being typed in is never rebuilt.
-function paintDecision(f) {
-  var box = $('dec-' + f.id); if (!box) return;
-  var cur = decisionOf(f);
-  box.querySelectorAll('.choices button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === cur)); });
-  var pill = $('pill-' + f.id); pill.className = 'pill ' + (DEC_CLASS[cur] || ''); pill.textContent = cur;
-  var st = $('state-' + f.id);
-  if (cur === 'pending') st.textContent = 'Not decided yet.';
-  else if (isCopied(f)) st.textContent = 'In the record' + (f.decisionNote ? ': ' + f.decisionNote : '.');
-  else st.textContent = 'Saved on this page' + (answers[f.id].updated ? ' on ' + dayOf(answers[f.id]) : '') + '. The next session copies it into the record.';
-}
-function renderFindings() {
-  var areas = {}; D.findings.forEach(function (f) { areas[f.area] = 1; });
-  var sel = $('f-area'); Object.keys(areas).sort().forEach(function (a) { sel.appendChild(el('option', { text: a })); });
-  fill($('finding-list'), D.findings.map(function (f) {
-    var idea = f.type === 'proposal';
-    var lv = levelOf(f);
-    var head = el('summary', {}, [
-      el('span', { class: 'pid', text: f.id }),
-      el('h3', { text: f.title }),
-      el('div', { class: 'row' }, [
-        el('span', { class: 'pill ' + (LEVEL_CLASS[lv] || ''), text: (idea ? 'value ' : f.type === 'request' ? 'priority ' : '') + lv }),
-        el('span', { class: 'chip', text: f.area }),
-        el('span', { class: 'pill', id: 'pill-' + f.id, text: f.decision })
-      ])
-    ]);
-    function dd(k, v) { return v ? el('div', {}, [el('dt', { text: k }), el('dd', { rich: v })]) : null; }
-    var body = [
-      el('dl', {}, [dd('Kind', idea ? 'idea' : f.type), dd('Effort', f.effort), dd('Evidence', f.evidence), dd('Where', f.where), dd('Phase', f.phase || 'not planned'), dd('Status', f.status), dd('Found in', f.origin), idea && dd('Mock-up', f.mockup || 'none')]),
-      decisionBlock(f)
-    ];
-    // Show the item's own paragraphs in the order they were written; older data has only the three fixed ones.
-    var paras = f.paras && f.paras.length ? f.paras : [[idea ? 'Idea' : 'Problem', f.problem], [idea ? 'Value' : 'Impact', f.impact], [idea ? 'Approach' : 'Fix', f.fix]];
-    body.splice.apply(body, [1, 0].concat(paras.map(function (p) { return el('p', {}, [el('b', { text: p[0] + '. ' }), el('span', { rich: p[1] })]); })));
-    return el('details', { class: 'f', id: f.id }, [head, el('div', { class: 'fbody' }, body)]);
-  }));
-  D.findings.forEach(paintDecision);
-}
-// Filter by hiding rows, never by removing them, so open rows and typed notes survive a filter change.
-function applyFilters() {
-  var F = S.filters, q = F.q.trim().toLowerCase(), shown = 0;
-  D.findings.forEach(function (f) {
-    var hay = [f.id, f.title, f.area, f.where, f.problem, f.impact, f.fix].join(' ').toLowerCase();
-    var ok = (!q || hay.indexOf(q) > -1) && (!F.area || f.area === F.area) && (!F.sev || levelOf(f) === F.sev) && (!F.dec || decisionOf(f) === F.dec) &&
-      (!F.type || F.type === kindOf(f));
-    $(f.id).hidden = !ok; if (ok) shown++;
-  });
-  var any = q || F.area || F.sev || F.dec || F.type;
-  var ideas = D.findings.filter(function (f) { return kindOf(f) === 'proposal'; }).length, reqs = D.findings.filter(function (f) { return kindOf(f) === 'request'; }).length;
-  $('f-count').textContent = any ? 'Showing ' + shown + ' of ' + D.findings.length : plural(D.findings.length - ideas - reqs, 'finding') + ' · ' + plural(ideas, 'idea') + (reqs ? ' · ' + plural(reqs, 'request') : '');
-  $('f-clear').hidden = !any; $('f-empty').hidden = shown > 0;
-}
-function wireFilters() {
-  [['f-q', 'q'], ['f-area', 'area'], ['f-sev', 'sev'], ['f-dec', 'dec'], ['f-type', 'type']].forEach(function (p) {
-    var n = $(p[0]); n.value = S.filters[p[1]];
-    n.addEventListener('input', function () { S.filters[p[1]] = n.value; applyFilters(); });
-  });
-  $('f-clear').addEventListener('click', function () { S.filters = { q: '', area: '', sev: '', dec: '', type: '' }; ['f-q', 'f-area', 'f-sev', 'f-dec', 'f-type'].forEach(function (i) { $(i).value = ''; }); applyFilters(); });
-  // One click for the common case: the owner agrees with every recommendation still open.
-  // It asks first and can be taken back, because it answers many items at once.
-  $('f-reco').addEventListener('click', function () {
-    var map = { approve: 'approved', defer: 'deferred', reject: 'rejected' };
-    var todo = D.findings.filter(function (f) { return decisionOf(f) === 'pending' && map[f.recommendation]; });
-    if (!todo.length) { toast('Nothing is pending.'); return; }
-    askFirst(this, 'Accept the recommendation for ' + plural(todo.length, 'item') + '?', function () {
-      answerAll(todo, function (f) {
-        var patch = withDraft(f.id, { answer: map[f.recommendation] });
-        // A note the owner already wrote is kept; the standard one fills an empty place only.
-        if (!patch.note && !noteOf(f.id)) patch.note = 'As recommended';
-        return patch;
-      }, function () { todo.forEach(paintDecision); paintNotes(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop(); }, todo.length + ' decided as recommended.');
-    });
-  });
-  // The fallback route to a session: a plain list it can read when it cannot read this page's saved answers.
-  $('f-copy').addEventListener('click', function () {
-    var lines = Object.keys(answers).sort().map(function (id) {
-      var a = answers[id]; if (a.answer) return id + ': ' + a.answer + (a.note ? ' — ' + a.note : '');
-      if (a.done != null) return id + ': ' + (a.done ? 'done' : 'not done');
-      return a.note ? id + ': ' + a.note : null;
-    }).filter(Boolean);
-    if (!lines.length) { toast('You have not saved any answer on this page yet.'); return; }
-    copy(lines.join('\n'), lines.length + ' answers copied.');
+// Save one answer. A note that is still a draft goes with it, so choosing a button never loses the text beside it.
+function save(id, patch) {
+  const i = IX[id], draft = S.drafts[id], doc = { ...(i ? baseOf(i) : {}), ...patch, updated: new Date().toISOString() };
+  marks[id] = 'Saving…';
+  if (!db) { answers[id] = doc; early.add(id); keepLocal(); }
+  return (db ? write(id, doc) : Promise.resolve(true)).then(ok => {
+    if (!ok) { marks[id] = REFUSED; say(REFUSED); }
+    else { delete marks[id]; if (S.drafts[id] === draft) delete S.drafts[id]; }
+    draw();
+    return ok;
   });
 }
-
-/* ---------- Your checks ---------- */
-// A check's current answer: what the owner chose on this page, or else what the record holds.
-function checkOf(k) { var a = live(k.id); return a && a.answer ? a.answer : k.decision; }
-function paintChecks() {
-  var list = D.checks || [], done = 0, change = 0;
-  list.forEach(function (k) {
-    var cur = checkOf(k), card = $(k.id); if (!card) return;
-    if (cur === 'approved') done++; if (cur === 'change') change++;
-    card.dataset.d = cur;
-    card.querySelectorAll('.choices button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === cur)); });
-    var a = live(k.id), st = $('kstate-' + k.id);
-    st.textContent = cur === 'pending' ? 'Not checked yet.' : (a && a.answer && a.answer !== k.decision ? 'Saved on this page. The next session copies it into the record.' : 'In the record' + (k.note ? ': ' + k.note : '.'));
-  });
-  $('k-bar').style.width = (list.length ? Math.round((done + change) / list.length * 100) : 0) + '%';
-  $('k-count').textContent = (done + change) + ' of ' + list.length + ' checked';
-  var open = list.length - done - change, v = $('k-verdict');
-  v.hidden = open > 0; v.className = 'verdict' + (change ? ' change' : '');
-  v.textContent = change ? change + (change === 1 ? ' change' : ' changes') + ' requested. The next session makes them before the release.' : 'Every check is approved. The release can go ahead.';
-  $('k-all').hidden = open === 0;
-  var n = $('n-checks'); n.hidden = !open; n.textContent = open;
+// What to write to put an item back as it is now. Nothing is deleted, so a session that already copied an answer
+// sees that it was taken back.
+const asNow = i => (i.k === 'task' ? { done: current(i) === 'done' } : i.k === 'question' ? { note: noteOf(i) } : { answer: current(i), note: noteOf(i) });
+const patchFor = (i, v) => {
+  const id = i.x.id, draft = S.drafts[id];
+  if (i.k === 'task') return { done: current(i) !== 'done' };
+  if (i.k === 'question') return { note: v === 'use' ? i.x.recommendation : (draft ?? noteOf(i)).trim() };
+  return draft == null ? { answer: v } : { answer: v, note: draft.trim() };
+};
+function answer(id, v) {
+  const i = IX[id], text = (S.drafts[id] ?? noteOf(i)).trim(), field = $('#rv-' + id) || $('#li-' + id);
+  // A change without a note cannot be acted on, and an empty answer is none.
+  if (v === 'change' && !text) { if (field) field.focus(); return say('Write what should change, then choose “Change it” again.'); }
+  if (v === 'own' && !text) { if (field) field.focus(); return say('Write your answer first.'); }
+  past.push([[id, asNow(i)]]);
+  if (i.k === 'question') S.drafts[id] = patchFor(i, v).note;
+  const saved = save(id, patchFor(i, v));
+  if (S.review) { const L = S.review.ids; S.review.i++; while (S.review.i < L.length && !isOpen(IX[L[S.review.i]])) S.review.i++; }
+  else saved.then(ok => ok && say(db ? 'Saved' : 'Kept in this browser', true));
+  draw();
 }
-function renderChecks() {
-  var list = D.checks || [];
-  $('checks').hidden = !list.length; $('nav-checks').hidden = !list.length;
-  if (!list.length) return;
-  fill($('check-list'), list.map(function (k) {
-    var note = el('textarea', { id: 'note-' + k.id, placeholder: 'Write anything about this change. A note is needed when you choose "Change it". It saves by itself.', 'aria-label': 'Note for ' + k.id });
-    note.value = S.notes[k.id] != null ? S.notes[k.id] : noteOf(k.id);
-    var ksaved = watchNote(k.id, note);
-    function choose(v) {
-      // A change request without a note cannot be acted on, so ask for the note first.
-      if (v === 'change' && !note.value.trim()) { note.focus(); toast('Say what should change, then choose "Change it" again.'); return; }
-      var sent = S.notes[k.id];
-      saveAnswer(k.id, withDraft(k.id, { answer: v })).then(function (m) { var ok = settle(k.id, m, sent); paintChecks(); renderNeeds(); toast(ok ? k.id + ': ' + (v === 'approved' ? 'looks right' : 'change requested') + '. ' + m : m); });
-    }
-    var text = k.before && !/^none$/i.test(k.before);
-    return el('article', { class: 'k', id: k.id }, [
-      el('div', { class: 'row' }, [el('span', { class: 'pid', text: k.id }), el('a', { class: 'chip', href: '#' + k.phase, text: 'From ' + k.phase })]),
-      el('h3', { text: k.title }),
-      el('p', { class: 'where' }, [el('b', { text: 'Where: ' }), el('span', { rich: k.where })]),
-      text ? el('div', { class: 'ba' }, [el('div', { class: 'before' }, [el('small', { text: 'Before' }), el('span', { text: k.before })]), el('div', { class: 'after' }, [el('small', { text: 'After' }), el('span', { text: k.after })])]) : null,
-      k.lookFor ? el('p', { class: 'look' }, [el('b', { text: 'Look for: ' }), el('span', { rich: k.lookFor })]) : null,
-      el('div', { class: 'choices', role: 'group', 'aria-label': 'Your check of ' + k.id }, [
-        el('button', { type: 'button', 'data-v': 'approved', 'aria-pressed': 'false', text: 'Looks right', onclick: function () { choose('approved'); } }),
-        el('button', { type: 'button', 'data-v': 'change', 'aria-pressed': 'false', text: 'Change it', onclick: function () { choose('change'); } })
-      ]),
-      note, ksaved, el('p', { class: 'state', id: 'kstate-' + k.id })
-    ]);
-  }));
-  $('k-all').onclick = function () {
-    var todo = list.filter(function (k) { return checkOf(k) === 'pending'; });
-    if (!todo.length) return;
-    askFirst(this, 'Mark ' + plural(todo.length, 'open check') + ' as right?', function () {
-      answerAll(todo, function (k) { return withDraft(k.id, { answer: 'approved' }); }, function () { paintChecks(); paintNotes(); renderNeeds(); }, todo.length + ' marked as right.');
-    });
+// Answer many items at once. It asks first and can be taken back.
+const RECO = { approve: 'approved', defer: 'deferred', reject: 'rejected' };
+const bulkList = k => Object.values(IX).filter(i => current(i) === 'pending' && (k === 'reco' ? i.k === 'decide' && RECO[i.x.recommendation] : i.k === 'check'));
+function answerAll(k) {
+  const L = bulkList(k); S.ask = null;
+  past.push(L.map(i => [i.x.id, asNow(i)]));
+  Promise.all(L.map(i => {
+    const p = patchFor(i, k === 'reco' ? RECO[i.x.recommendation] : 'approved');
+    // A note the owner already wrote is kept; the standard one fills an empty place only.
+    if (k === 'reco' && !p.note && !noteOf(i)) p.note = 'As recommended';
+    return save(i.x.id, p);
+  })).then(ok => ok.every(Boolean) && say(n(L.length, 'answer') + ' saved', true));
+  draw();
+}
+function undo() {
+  const step = past.pop(); if (!step) return;
+  for (const [id] of step) delete S.drafts[id];
+  if (S.review) { const j = S.review.ids.indexOf(step[0][0]); if (j > -1) S.review.i = j; }
+  Promise.all(step.map(([id, was]) => save(id, was))).then(ok => ok.every(Boolean) && say('Taken back'));
+  draw();
+}
+// A note saves by itself a moment after the owner stops typing, and when the field is left. It needs no decision.
+const timers = {};
+function saveNote(id) {
+  clearTimeout(timers[id]);
+  if (S.drafts[id] == null || !IX[id]) return;
+  if (S.drafts[id].trim() === noteOf(IX[id]).trim()) { delete S.drafts[id]; delete marks[id]; return draw(); }
+  save(id, { note: S.drafts[id].trim() });
+}
+let sayTimer;
+function say(text, canUndo) {
+  const t = $('#say');
+  t.innerHTML = esc(text) + (canUndo ? '<button data-do="undo">Undo</button>' : ''); t.hidden = false;
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => { t.hidden = true; }, canUndo ? 10000 : 3500);
+}
+
+/* ---------- Phases and time ---------- */
+const phase = id => D.phases.find(p => p.id === id);
+const finished = () => D.phases.filter(p => p.status === 'completed');
+const nextPhase = () => D.phases.find(p => p.status === 'in progress') || phase(D.now.next) || D.phases.find(p => p.status !== 'completed');
+// While a phase runs, its helper reports each met item in the page database. What was reported before the last build
+// is in the record already, so only newer reports count.
+const news = p => (p.status !== 'in progress' ? [] : p.doneWhen.map((d, i) => live[p.id + '-' + (i + 1)]).filter(r => r && Date.parse(r.at) >= (at(D.meta.built) || 0)));
+const met = p => p.doneWhen.map((d, i) => d.done || news(p).includes(live[p.id + '-' + (i + 1)]));
+const metCount = p => met(p).filter(Boolean).length;
+// The latest "still running" update of the session that works on it, under the same conditions.
+const update = p => { const r = p && p.status === 'in progress' ? live[p.id + '-now'] : null; return r && r.text && Date.parse(r.at) >= (at(D.meta.built) || 0) ? r : null; };
+const clock = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// How long a phase was worked on, from its own log lines. The time between "blocked" or "done" and the "resumed" that
+// follows is waiting, usually for the owner, and does not count. A check after "done" does. A silence of more than two
+// hours is no work either. A running phase counts up to now, or to its last log line once it has gone silent.
+// scripts/lib.mjs counts the same way for the planner.
+function worked(p) {
+  let state = '', last = 0, held = 0, total = 0;
+  for (const l of D.log) {
+    if (l.phase !== p.id) continue;
+    const t = at(l.when); if (t == null) continue;
+    const gap = t - last > QUIET ? 0 : Math.max(0, t - last);
+    if (l.kind === 'start' || l.kind === 'resumed') { state = 'on'; held = 0; }
+    else if (state === 'on') { total += gap; if (/done|blocked/.test(l.kind)) state = l.kind; }
+    else if (state === 'done') { held += gap; if (/done|blocked|check/.test(l.kind)) { total += held; held = 0; state = l.kind === 'blocked' ? 'blocked' : 'done'; } }
+    else if (state === 'blocked' && l.kind !== 'decision') state = 'on';
+    last = t;
+  }
+  return total + (p.status === 'in progress' && state === 'on' && !silence(p) ? Math.max(0, Date.now() - last) : 0);
+}
+// A running phase with no news for two hours has probably lost its session.
+const QUIET = 2 * 60 * 60 * 1000;
+function silence(p) {
+  if (p.status !== 'in progress') return 0;
+  const t = Math.max(at(D.meta.built) || 0, ...D.log.filter(l => l.phase === p.id).map(l => at(l.when) || 0), ...news(p).concat(update(p) || []).map(r => Date.parse(r.at)));
+  return t && Date.now() - t > QUIET ? Date.now() - t : 0;
+}
+const quiet = p => { const ms = p ? silence(p) : 0; return ms ? `<p class="warn"><b>No news for ${span(ms)}.</b> The session may have stopped. Open a new conversation and paste: ${copyButton('/phase-flow status ' + D.meta.plan, 'Copy the status command', 'lk')}</p>` : ''; };
+
+/* ---------- Commands ---------- */
+// Every way to run the work: one phase, all of them, or a full prompt for a session without the skill.
+// The commands are always on the page, also while a phase runs.
+const texts = [];      // what the copy buttons copy, by number
+function copyButton(text, label, look = 'main') { let i = texts.indexOf(text); if (i < 0) i = texts.push(text) - 1; return `<button class="${look}" data-do="copy" data-i="${i}">${label}</button>`; }
+const canRun = p => p && p.kind !== 'gate' && p.status !== 'completed' && p.command;
+const modelName = p => p.resolved || cap(p.model);
+const oneLine = (start, command) => (S.how === 'vscode' ? command : `${start} "${command}"`);
+const where = () => `<div class="how" role="group" aria-label="Where you use Claude Code"><button data-do="how" data-v="vscode" aria-pressed="${S.how === 'vscode'}">VS Code or desktop</button><button data-do="how" data-v="terminal" aria-pressed="${S.how === 'terminal'}">Terminal</button></div>`;
+const setup = (model, effort) => (S.how === 'vscode' ? `<p>In a new conversation, choose <b>${esc(model)}</b> and effort <b>${esc(effort)}</b>, then paste:</p>` : `<p>Paste this in the terminal. It starts <b>${esc(model)}</b> at effort <b>${esc(effort)}</b>.</p>`);
+const command = text => `<div class="copy"><code>${esc(text)}</code>${copyButton(text, 'Copy command')}</div>`;
+function runOne(p) {
+  const waits = p.depends.filter(d => (phase(d) || {}).status !== 'completed');
+  const hint = p.status === 'in progress' ? 'This phase is running. Use the command only if its session stopped: it carries on from there.'
+    : /blocked|partial/.test(p.status) ? `This phase is ${p.status}. Its report says why. Run it again once that is settled.`
+      : waits.length ? `Starts after ${waits.join(', ')}.` : '';
+  return setup(modelName(p), p.effort) + command(oneLine(p.startLine, p.command)) + (hint ? `<p class="hint">${esc(hint)}</p>` : '') +
+    `<div class="alt">${copyButton(p.fullPrompt, 'Copy full prompt', 'quiet')}<span>For a session where the skill is not installed.</span></div>`;
+}
+function runBlock() {
+  const m = D.meta;
+  if (!D.phases.length) return m.planCommand ? `<section class="plain run2"><h2>Write the plan</h2><p>Decide on the findings first. Then paste this in a new conversation:</p><div class="ways one"><div>${command(m.planCommand)}</div></div></section>` : '';
+  const can = D.phases.filter(canRun); if (!can.length) return '';
+  const now = nextPhase(), p = can.find(x => x.id === S.pick) || (canRun(now) ? now : can[0]);
+  const auto = /--model (\S+) --effort (\S+)/.exec(m.autoStart || '') || [], sameModel = D.phases.find(x => x.model === auto[1]);
+  const gate = D.phases.find(x => x.kind === 'gate' && x.status !== 'completed');
+  return `<section class="plain run2"><div class="hd"><h2>Run the plan</h2>${where()}</div><div class="ways">
+    <div><h3>One phase</h3><select id="pick" aria-label="Phase to run">${can.map(x => `<option value="${x.id}" ${x === p ? 'selected' : ''}>${esc(x.id + ' ' + x.title + (x.status === 'in progress' ? ' (running)' : ''))}</option>`).join('')}</select>${runOne(p)}</div>
+    ${m.autoCommand && auto[1] ? `<div><h3>Automatically</h3><p class="tall">Runs phase after phase. You choose how far when it starts. What needs you is set aside, and the rest goes on.${gate ? ` ${gate.id} (${esc(gate.title)}) is yours, so phases that need it wait.` : ''}</p>${setup(sameModel ? modelName(sameModel) : cap(auto[1]), auto[2])}${command(oneLine(m.autoStart, m.autoCommand))}</div>` : ''}</div></section>`;
+}
+
+/* ---------- One phase, one item ---------- */
+const facts = rows => `<dl>${rows.filter(r => r[1]).map(r => `<div><dt>${r[0]}</dt><dd>${r[2] ? r[1] : rich(r[1])}</dd></div>`).join('')}</dl>`;
+const list = (title, items) => (items && items.length ? `<div><b>${title}</b><ul class="pts">${items.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div>` : '');
+const goTo = id => `<button class="lk" data-do="${phase(id) ? 'phase' : 'finding'}" data-id="${esc(id)}">${esc(id)}</button>`;
+const statusOf = p => (p.status === 'completed' ? 'done' : p.status === 'waiting for owner' ? 'your turn' : p.status);
+const ticks = p => { const m = met(p); return `<div><b>Done when</b><ul class="ticks">${p.doneWhen.map((d, i) => `<li class="${m[i] ? 'on' : ''}">${rich(d.text)}${m[i] ? '<span class="sr"> (done)</span>' : ''}</li>`).join('')}</ul></div>`; };
+// Everything the record holds about one phase.
+function phaseBody(p, spot) {
+  const r = p.report, t = worked(p);
+  return `${canRun(p) ? `<div class="start"><div class="hd"><b>${/in progress|partial|blocked/.test(p.status) ? 'Continue this phase' : 'Start this phase'}</b>${where()}</div>${runOne(p)}</div>` : ''}
+    <p class="lead">${rich(p.goal)}</p>${p.status === 'waiting for owner' ? inline(IX[p.id], spot) : ''}${ticks(p)}${list('In this phase', p.inScope)}${list('Not in this phase', p.notIn)}
+    ${r ? `<div class="rep"><h3>Report</h3>${list('What changed', r.changed)}${list('Numbers', r.numbers)}${list('Checks', r.checks)}${list('For you', r.forYou)}${r.details.length ? `<details><summary>${n(r.details.length, 'detail')}</summary>${list('Details', r.details)}</details>` : ''}${r.next ? `<div><b>Next</b><p>${rich(r.next)}</p></div>` : ''}</div>` : ''}
+    ${facts([['Kind', cap(p.kind)], ['Model', p.model && `${modelName(p)} (${p.model})`], ['Effort', p.effort], ['Expected', p.expected], ['Time worked', t ? span(t) : ''], ['Started', day(p.started)], ['Finished', day(p.finished)], ['Starts after', p.depends.map(goTo).join(' '), 1], ['Covers', p.findings.map(goTo).join(' '), 1], ['Commits', p.commits.join(', ')], ['Base commit', p.baseCommit], ['To undo', p.undo]])}`;
+}
+const levelOf = f => f.severity || f.value || f.priority;
+const kindOf = f => (f.type === 'proposal' ? 'Idea' : f.type === 'request' ? 'Request' : 'Finding');
+const findingFacts = f => facts([['Decision', cap(decision(f)) + (f.decisionNote && !fresh(f.id) ? '. ' + f.decisionNote : '')], ['Status', cap(f.status)], ['Phase', f.phase && !/^none$/i.test(f.phase) ? f.phase.split(/, ?/).map(goTo).join(' ') : '', 1], ['Kind', kindOf(f) + (/improvement|defect/.test(f.type) ? ', ' + f.type : '')], [f.type === 'proposal' ? 'Value' : f.type === 'request' ? 'Priority' : 'Severity', cap(levelOf(f))], ['Area', f.area], ['Evidence', cap(f.evidence)], ['Found in', cap(f.origin)], ['Where', f.where], ['Mock-up', f.mockup]]);
+// The two sides of a check, as text, as pictures, or both. Only a file from the plan's own pictures is ever shown.
+function beforeAfter(x) {
+  const none = v => !v || /^none$/i.test(v), side = (title, text, file) => {
+    const src = /^pictures\/[\w.-]+\.(png|jpe?g|webp)$/i.test(file || '') ? file : '';
+    return none(text) && !src ? '' : `<div><b>${title}</b>${none(text) ? '' : `<p>${rich(text)}</p>`}${src ? `<button class="shot" data-do="zoom" data-id="${esc(x.id)}" aria-pressed="${S.zoom === x.id}"><img src="${esc(src)}" alt="${title}: ${esc(x.title)}" loading="lazy"><small>${S.zoom === x.id ? 'Smaller' : 'Larger'}</small></button>` : ''}</div>`;
   };
-  paintChecks();
+  const [was, is] = x.pictures || [], before = side('Before', x.before, was), after = side(before ? 'After' : 'Now', x.after, is);
+  return before || after ? `<div class="ba ${before && after && S.zoom !== x.id ? '' : 'one'}">${before}${after}</div>` : '';
+}
+// What cannot go on until the owner has answered, from the dependencies and fields of the record.
+const dependents = id => { const hit = new Set([id]); for (const p of D.phases) if (p.depends.some(d => hit.has(d))) hit.add(p.id); hit.delete(id); return [...hit].filter(d => phase(d).status !== 'completed'); };
+const named = id => (phase(id) ? `${id} (${phase(id).title})` : id);
+function blocks({ k, x }) {
+  if (k === 'gate') { const L = dependents(x.id); return L.length ? L.slice(0, 3).map(named).join(', ') + (L.length > 3 ? `, and ${L.length - 3} more` : '') : 'Nothing else in the plan.'; }
+  if (k === 'question') return cap(x.blocks || '');
+  if (k === 'task') return cap(named(x.before || ''));
+  if (k === 'check') return 'The release. The work before it goes on.';
+  if (k === 'change') return 'Only the phases it would change.';
+  return D.phases.length ? 'Nothing that is planned. It is built only after your yes.' : 'The plan, which holds only what you approve.';
+}
+// A request for help that a new conversation understands without knowing this page.
+const helpText = i => `Please help me with ${i.x.id} ("${first(i.k === 'question' || i.k === 'task' || i.k === 'change' ? i.x.text : i.x.title, 120)}") of the phase-flow plan ${D.meta.plan}, in ${D.meta.folder}. Tell me in plain words what it is about, what my options lead to, what you recommend, and what it blocks. Then say what you can do or prepare for me, and guide me through the rest. Change nothing before I say yes.`;
+const aid = i => { const w = blocks(i), open = isOpen(i), kept = i.k === 'question' || i.k === 'task'; return `${w && (open || kept) ? `<p class="aid"><b>Waits for this</b> ${rich(w)}</p>` : ''}${i.x.help ? `<p class="aid"><b>Claude can</b> ${rich(i.x.help)}</p>` : ''}${open ? `<p class="aid">${copyButton(helpText(i), 'Get help from Claude', 'lk')}<small>Copies a request. Paste it in a conversation in this project.</small></p>` : ''}`; };
+// The content of one item, the same in review mode and in the lists.
+const body = i => content(i) + aid(i);
+function content({ k, x }) {
+  const none = v => !v || /^none$/i.test(v);
+  if (k === 'gate') return `<p>${rich(x.goal)}</p>${ticks(x)}`;
+  if (k === 'check') return `<p class="where">${rich(x.where)}</p>${beforeAfter(x)}${x.lookFor ? `<p class="tip"><b>Look for</b> ${rich(x.lookFor)}</p>` : ''}`;
+  if (k === 'decide') return `${(x.paras && x.paras.length ? x.paras : [['Problem', x.problem], ['Impact', x.impact], ['Fix', x.fix]]).map(p => `<div class="para"><b>${esc(p[0])}</b><p>${rich(p[1])}</p></div>`).join('')}<p class="tip"><b>Recommendation</b> ${esc(cap(x.recommendation))}.${x.effort ? ` ${esc({ S: 'Small', M: 'Medium', L: 'Large' }[x.effort] || x.effort)} piece of work.` : ''}</p>`;
+  if (k === 'question') return `<p>${rich(x.text)}</p><p class="tip"><b>Recommendation</b> ${rich(x.recommendation)}</p>`;
+  if (k === 'change') return `<p>${rich(x.text)}</p><p class="where">${esc([day(x.date), x.by].filter(Boolean).join(', '))}</p>`;
+  return `<p>${rich(x.text)}</p>`;
+}
+const titleOf = ({ k, x }) => (k === 'question' ? 'A question from ' + x.phase : k === 'task' ? 'Something only you can do' : k === 'change' ? 'A change to the plan' : x.title);
+// Where an answer is now: being saved, on this page only, or in the record.
+function stateLine(i) {
+  const id = i.x.id, kept = i.k === 'check' ? i.x.note : i.k === 'decide' ? i.x.decisionNote : '';
+  if (marks[id]) return marks[id];
+  if (fresh(id) && waiting().includes(id)) return link === 'on' ? 'Saved. The next session copies it into the record.' : link === 'wait' ? 'Kept in this browser until the page has connected.' : 'Kept in this browser only.';
+  return recorded(i) === 'pending' ? 'Not answered yet.' : 'In the record' + (kept ? ': ' + kept : '.');
+}
+const LABEL = { question: 'Your answer', gate: 'Your choice, or a note for Claude' };
+function answerBox(i, spot, keys) {
+  const id = i.x.id, v = current(i), say2 = i.k === 'question' && v === 'answered' ? (noteOf(i) === i.x.recommendation ? 'use' : 'own') : v;
+  const field = i.k === 'task' ? '' : `<label for="${spot}-${id}">${LABEL[i.k] || 'Note for Claude, if you have one'}</label><textarea id="${spot}-${id}" data-note="${id}" rows="2">${esc(S.drafts[id] ?? noteOf(i))}</textarea>`;
+  const buttons = `<div class="choice" role="group" aria-label="Answer for ${id}">${CHOICES[i.k].slice(0, spot === 'quick' ? 2 : 9).map((c, j) => `<button data-do="answer" data-id="${id}" data-v="${c[0]}" aria-pressed="${say2 === c[0]}">${c[1]}${keys ? `<kbd>${j + 1}</kbd>` : ''}</button>`).join('')}</div>`;
+  return { field: `<div class="nt" data-key="nt-${id}">${field}<small>${esc(stateLine(i))}</small></div>`, buttons };
+}
+const inline = (i, spot = 'li') => { const a = answerBox(i, spot); return a.buttons + a.field; };
+
+/* ---------- Send to Claude ---------- */
+// A comment that claude.ai passes to the conversation that last published this page, if it is still open.
+// It carries only the numbers of the items: the session reads the answers from the page database, which only the
+// owner can write to.
+let comments = null, sendState = 'checking';
+const WHY = { checking: 'Looking for an open conversation.', available: 'An open conversation can take them now.', no_session: 'No conversation is open for this page now. The next session reads your answers by itself.', writers_only: 'Only the owner of this page can send.', off: 'Not offered where this page is open now. The next session reads your answers by itself.' };
+const sendButton = () => { const c = waiting().length; return !c ? '' : `<span class="snd"><button class="main" data-do="send" ${sendState === 'available' && link === 'on' ? '' : 'disabled'}>Send to Claude now</button><small>${WHY[sendState] || WHY.off}</small></span>`; };
+async function lookForSession() {
+  let s = 'off';
+  try { comments = comments || await window.claude.use('comments'); if (comments) s = await comments.canSendToClaude(); } catch (e) { /* this view has no comments */ }
+  if (s !== sendState) { sendState = s; if (D) draw(); }
+}
+function send(button) {
+  const ids = waiting(), text = `New answers are saved on this tracker page: ${ids.slice(0, 60).join(', ')}${ids.length > 60 ? `, and ${ids.length - 60} more` : ''}. Please copy them from the page database into the record.`;
+  comments.anchorFor(button).then(anchor => comments.sendToClaude({ anchor, text })).then(() => say('Sent to Claude. Look at the conversation.'), e => say(`Not sent (${(e && e.code) || 'unknown reason'}). Your answers are still saved.`));
+}
+// The answers as plain text, for a session that cannot read this page.
+const answersText = () => waiting().map(id => {
+  const a = answers[id], said = a.answer || (a.done == null ? '' : a.done ? 'done' : 'not done');
+  return `${id}: ${[said, a.note].filter(Boolean).join(' — ')}`;
+}).join('\n');
+const handOver = () => { const c = waiting().length; return `${c ? `<p><b>${n(c, 'answer')} ${c === 1 ? 'is' : 'are'} not in the record yet.</b> ${link !== 'off' ? 'Every phase-flow session copies them by itself, so there is nothing to run.' : 'This view cannot reach the page database, so they are kept in this browser only. Copy them and paste them in a conversation.'}</p>` : '<p>Every answer of yours is in the record.</p>'}${sendButton()}${c ? copyButton(answersText(), 'Copy my answers', 'quiet') : ''}`; };
+
+/* ---------- Views ---------- */
+const progress = f => { const s = decision(f); return s === 'pending' || s === 'discuss' ? 'to decide' : s === 'rejected' ? 'rejected' : s === 'deferred' ? 'later' : f.status === 'verified' ? 'done and tested' : f.status === 'fixed' ? 'done' : 'planned'; };
+const STATES = ['to decide', 'planned', 'done', 'done and tested', 'later', 'rejected'];
+const matches = () => { const F = S.filter, q = F.q.trim().toLowerCase(); return D.findings.filter(f => (!q || [f.id, f.title, f.area, f.where, f.problem, f.impact, f.fix].join(' ').toLowerCase().includes(q)) && (!F.state || progress(f) === F.state) && (!F.area || f.area === F.area) && (!F.level || levelOf(f) === F.level) && (!F.kind || kindOf(f) === F.kind)); };
+const bulk = (k, label, question) => { const c = bulkList(k).length; return !c ? '' : S.ask === k ? `<div class="askb" data-key="ask-${k}"><span>${question}${n(c, k === 'reco' ? 'item' : 'open check')}?</span><button class="main" data-do="bulk" data-v="${k}">Yes</button><button class="quiet" data-do="ask" data-v="">Cancel</button></div>` : `<div class="askb" data-key="bulk-${k}"><button class="quiet" data-do="ask" data-v="${k}">${label}</button></div>`; };
+const who = l => (l.phase === 'owner' ? 'You' : l.phase === 'review' ? 'Review' : l.phase);
+const card = p => `<div class="ph ${p.kind === 'gate' ? 'gate' : ''}" data-key="${p.id}"><button data-do="phase" data-id="${p.id}"><b>${esc(p.title)}</b><small>${esc([p.id, p.status === 'completed' ? day(p.finished) : p.status === 'waiting for owner' ? 'your turn' : p.kind === 'gate' ? 'a step for you' : p.expected, p.status === 'completed' && worked(p) ? span(worked(p)) : '', canRun(p) ? `${modelName(p)} at ${p.effort}` : '', /completed|not started|waiting/.test(p.status) ? '' : p.status].filter(Boolean).join(', '))}</small></button>${canRun(p) ? copyButton(oneLine(p.startLine, p.command), 'Copy command', 'quiet') + ' ' + copyButton(p.fullPrompt, 'Copy prompt', 'quiet') : ''}</div>`;
+
+const VIEWS = {
+  now() {
+    const p = nextPhase(), q = queue(), i = q[0], done = finished().length, run = p && p.status === 'in progress', report = p && news(p).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+    const decided = D.findings.filter(f => decision(f) !== 'pending').length, m = p ? metCount(p) : 0;
+    const left = !D.phases.length ? `<p class="over">Next step</p><h1>Decide on the findings, then write the plan</h1><p>${rich(D.now.text)}</p>`
+      : `<p class="over">${run ? 'Running now' + (worked(p) ? ', for ' + span(worked(p)) : '') : p && /blocked|partial/.test(p.status) ? cap(p.status) : 'Next step'}</p><h1>${p ? esc(p.title) : 'Every phase is done'}</h1><p>${rich(D.now.text)}</p>
+        ${update(p) ? `<p><b>Update, ${clock(update(p).at)}</b> ${rich(update(p).text)}</p>` : ''}${report ? `<p><b>Just done</b> ${rich(report.text)}</p>` : ''}<span class="sp"></span>${p && p.doneWhen.length ? `<div class="mini"><b>${m} of ${p.doneWhen.length} done</b><i><u style="width:${m / p.doneWhen.length * 100}%"></u></i></div>` : ''}${quiet(p)}${p ? `<button class="quiet dk" data-do="phase" data-id="${p.id}">Everything about ${p.id}</button>` : ''}`;
+    // Two buttons answer the first item from here. What needs a written answer opens in review mode.
+    const quick = i && /decide|change|task/.test(i.k) ? answerBox(i, 'quick').buttons : '';
+    const preview = i && first({ decide: i.x.problem, check: i.x.lookFor || i.x.where, gate: i.x.goal }[i.k] || i.x.text, 170);
+    const lately = D.log.filter(l => /done|decision|finding|question|blocked/.test(l.kind)).slice(-4).reverse();
+    return `<div class="bento" data-key="now"><section class="green">${left}</section>
+      <section class="pink"><span class="big">${q.length}</span><p class="over">${q.length ? `${q.length === 1 ? 'thing needs' : 'things need'} you: ${breakdown(q).join(', ')}` : 'Nothing needs you. The next session can go on.'}</p>${i ? `<div class="card" data-key="${i.x.id}"><small>${KIND[i.k]}, ${esc(i.x.id)}</small><h3>${esc(titleOf(i))}</h3><p>${rich(preview)}</p>${blocks(i) ? `<p class="aid"><b>Waits for this</b> ${rich(first(blocks(i), 110))}</p>` : ''}${quick}</div><button class="main" data-do="review">${q.length === 1 ? 'Open it' : 'Go through all ' + q.length}</button>` : ''}</section>
+      ${runBlock()}
+      <section class="black">${D.phases.length ? `<div><h2>${done} of ${D.phases.length} phases done</h2><span>${span(D.phases.reduce((t, x) => t + worked(x), 0))} of work</span>${p ? `<span>Now at ${p.id}</span>` : ''}</div><div class="seg" role="group" aria-label="Phases">${D.phases.map(x => `<button data-do="phase" data-id="${x.id}" class="${x.status === 'completed' ? 'd' : x === p ? 'c' : ''} ${x.kind === 'gate' ? 'g' : ''}" title="${esc(x.id + ' ' + x.title)}" aria-label="${esc(`${x.id} ${x.title}, ${statusOf(x)}`)}"></button>`).join('')}</div>` : `<div><h2>${decided} of ${n(D.findings.length, 'item')} decided</h2></div><div class="mini lt"><i><u style="width:${decided / (D.findings.length || 1) * 100}%"></u></i></div>`}</section>
+      ${lately.length ? `<section class="plain"><h2>Latest</h2><ul class="late">${lately.map(l => `<li><span>${esc([who(l), day(l.when), l.when.slice(11)].filter(Boolean).join(', '))}</span><p>${rich(first(l.text, 170))}</p></li>`).join('')}</ul></section>` : ''}</div>`;
+  },
+  foryou() {
+    const q = queue(), all = k => Object.values(IX).filter(i => i.k === k);
+    const STATE = { pending: 'open', approved: 'approved', change: 'change asked for' };
+    const row = (i, title) => { const v = current(i); return `<details class="it" data-key="${i.x.id}"><summary><b>${esc(title || titleOf(i))}</b><small class="${isOpen(i) ? 'todo' : ''}">${esc([i.x.id, i.x.phase && 'from ' + i.x.phase, i.k === 'check' && v === 'approved' ? 'looks right' : STATE[v] || v].filter(Boolean).join(', '))}</small></summary>${body(i)}${inline(i)}</details>`; };
+    const group = (title, rows, more = '') => (rows.length ? `<section class="grp" data-key="${title}"><h3>${title} <span>${rows.length}</span></h3>${more}${rows.join('')}</section>` : '');
+    // Sorted by the record and not by the answers just given, so a row does not jump away under the pointer.
+    const checks = all('check').sort((a, b) => (recorded(b) === 'pending') - (recorded(a) === 'pending')), decide = q.filter(i => i.k === 'decide').length;
+    const messages = sentMessages();
+    return `<section class="sec" data-key="foryou"><div class="pink wide"><h2>${q.length ? n(q.length, 'thing') + (q.length === 1 ? ' needs you' : ' need you') : 'Nothing needs you'}</h2><p>${breakdown(q).join(', ')}</p>${q.length ? '<button class="main" data-do="review">Go through them one by one</button>' : ''}</div>
+      <div class="fy"><div>${group('Steps that wait for you', all('gate').filter(i => i.x.status === 'waiting for owner').map(i => row(i)))}${decide ? `<section class="grp" data-key="decide"><h3>Decisions <span>${decide}</span></h3><p>Findings, ideas and requests wait for your yes or no.</p><button class="quiet" data-do="todecide">Show them</button></section>` : ''}${group('Plan changes', all('change').map(i => row(i, first(i.x.text, 90))))}${group('Questions', all('question').map(i => row(i, first(i.x.text, 90))))}${group('Checks', checks.map(i => row(i)), bulk('checks', 'Mark every open check as right', 'Mark as right: '))}${group('Tasks only you can do', all('task').map(i => row(i, first(i.x.text, 90))))}${group('To check by hand after release', D.handChecks.map(t => `<p class="it">${esc(t.id)} ${rich(t.text)}</p>`))}</div>
+      <aside><section class="grp"><h3>Message to Claude</h3><p>An instruction, a correction or a new wish. The next session reads it and answers here.</p><textarea id="msg" data-note="msg" rows="4" aria-label="Message to Claude">${esc(S.drafts.msg || '')}</textarea><button class="main" data-do="message">Save message</button>${messages.reverse().map(id => `<p class="it" data-key="${esc(id)}">${rich(answers[id].note)}<small>Waiting for the next session</small></p>`).join('')}${[...D.messages].reverse().map(m => `<p class="it" data-key="${esc(m.id)}">${rich(m.text)}<small>${m.handled ? 'Handled: ' + rich(m.handled) : 'Waiting for the next session'}</small></p>`).join('')}</section><section class="grp"><h3>Your answers</h3>${handOver()}</section></aside></div></section>`;
+  },
+  plan() {
+    if (!D.phases.length) return '<section class="sec" data-key="plan"><h2>Plan</h2><p>No phases yet. The plan is written from the items you approve.</p></section>';
+    const p = nextPhase(), done = finished().reverse(), rest = D.phases.filter(x => x.status !== 'completed' && x !== p);
+    return `<section class="sec" data-key="plan"><h2>Plan</h2><div class="board">
+      <div class="col"><h3>Done <span>${done.length}</span></h3>${(S.allDone ? done : done.slice(0, 4)).map(card).join('')}${done.length > 4 ? `<button class="ph" data-do="fold">${S.allDone ? 'Show fewer' : `Show ${done.length - 4} more`}</button>` : ''}</div>
+      <div class="col nowc"><h3>${p ? (p.status === 'in progress' ? 'Now' : 'Next') : 'Every phase is done'}</h3>${p ? `<div class="inside" data-key="${p.id}"><h2>${esc(p.title)}</h2>${quiet(p)}${phaseBody(p, 'pl')}</div>` : ''}</div>
+      <div class="col"><h3>Coming <span>${rest.length}</span></h3>${rest.map(card).join('')}</div></div></section>`;
+  },
+  findings() {
+    const m = matches(), f = m.find(x => x.id === S.open) || m[0], F = S.filter;
+    const chips = STATES.map(s => [s, D.findings.filter(x => progress(x) === s).length]).filter(s => s[1]);
+    const select = [['kind', 'All kinds', kindOf], ['area', 'All areas', x => x.area], ['level', 'All levels', levelOf]].map(([k, t, get]) => `<select id="f-${k}" data-f="${k}" aria-label="${t}"><option value="">${t}</option>${[...new Set(D.findings.map(get))].filter(Boolean).sort().map(v => `<option ${F[k] === v ? 'selected' : ''} value="${esc(v)}">${esc(cap(v))}</option>`).join('')}</select>`).join('');
+    const i = f && IX[f.id], todo = i && progress(f) === 'to decide';
+    return `<section class="sec" data-key="findings"><h2>Findings</h2>
+      <div class="filters"><input id="fq" type="search" placeholder="Search ${n(D.findings.length, 'finding')}" aria-label="Search findings" value="${esc(F.q)}"><div class="chips" role="group" aria-label="Show"><button data-do="state" data-v="" aria-pressed="${!F.state}">All</button>${chips.map(([s, c]) => `<button data-do="state" data-v="${s}" aria-pressed="${F.state === s}">${cap(s)} <i>${c}</i></button>`).join('')}</div><div class="sel">${select}</div>${bulk('reco', 'Accept every recommendation', 'Accept the recommendation for ')}</div>
+      <div class="split"><div id="list">${m.map(x => `<button class="fi ${progress(x) === 'to decide' ? 'todo' : ''}" data-key="${x.id}" data-do="open" data-id="${x.id}" aria-pressed="${f === x}"><b>${esc(x.title)}</b><small>${esc(`${x.id}, ${x.area}, ${progress(x)}${/^P\d/.test(x.phase) && progress(x) === 'planned' ? ' in ' + x.phase : ''}`)}</small></button>`).join('') || '<p>Nothing matches.</p>'}</div>
+      ${f ? `<article class="detail ${S.open === f.id ? '' : 'auto'}" data-key="d-${f.id}"><p class="where">${f.id}, ${progress(f)}</p><h2>${esc(f.title)}</h2>${body(i)}${todo ? inline(i) : `<details data-key="chg"><summary>Change the decision or add a note</summary>${inline(i)}</details>`}${findingFacts(f)}</article>` : ''}</div></section>`;
+  },
+  history() {
+    const tabs = [['log', 'What happened'], ['decisions', 'Decisions'], ['about', 'About the review']];
+    return `<section class="sec" data-key="history"><h2>History</h2><div class="chips" role="group" aria-label="History">${tabs.map(t => `<button data-do="tab" data-v="${t[0]}" aria-pressed="${S.tab === t[0]}">${t[1]}</button>`).join('')}</div>${TABS[S.tab]()}</section>`;
+  }
+};
+const TABS = {
+  log() {
+    const days = {};
+    for (const l of [...D.log].reverse()) if (!S.logPhase || l.phase === S.logPhase) (days[l.when.slice(0, 10)] ||= []).push(l);
+    return `<select id="lp" aria-label="Phase"><option value="">Every phase</option>${[...new Set(D.log.map(l => l.phase))].map(p => `<option ${S.logPhase === p ? 'selected' : ''} value="${esc(p)}">${esc(who({ phase: p }))}</option>`).join('')}</select>` +
+      (Object.entries(days).map(([d, L]) => `<section class="day" data-key="${d}"><h3>${day(d)}</h3><ul>${L.map(l => `<li class="${esc(l.kind)}"><time>${esc(l.when.slice(11))}</time><span>${esc(who(l))}</span><p>${rich(l.text)}</p></li>`).join('')}</ul></section>`).join('') || '<p>Nothing has happened yet.</p>');
+  },
+  decisions: () => (D.decisions.length ? `<ul class="dec">${[...D.decisions].reverse().map(d => `<li><b>${rich(d.text)}</b><small>${esc([day(d.date), d.by, d.id].filter(Boolean).join(', '))}</small></li>`).join('')}</ul>` : '<p>No decision is recorded yet.</p>'),
+  about: () => `<div class="about"><p class="lead">${rich(D.summary)}</p>${[['Reviewed', D.scope.areas.concat(D.scope.coverage, D.scope.depth && cap(D.scope.depth) + ' depth')], ['Left out', [D.scope.notReviewed]], ['Checked', D.method.checked], ['Not run', D.method.notRun], ['Keep as is', D.keep], ['Baseline', D.baseline]].map(r => [r[0], (r[1] || []).filter(Boolean)]).filter(r => r[1].length).map(r => `<details data-key="${r[0]}"><summary>${r[0]}</summary><ul>${r[1].map(x => `<li>${rich(x)}</li>`).join('')}</ul></details>`).join('')}${facts([['Plan', D.meta.title], ['Round', String(D.meta.round)], ['Branch', D.meta.branch], ['Folder', D.meta.folder], ['Skill', D.meta.skill], ...D.facts.map(f => [esc(f[0]), f[1]])])}</div>`
+};
+const NAV = [['now', 'Now'], ['foryou', 'For you'], ['plan', 'Plan'], ['findings', 'Findings'], ['history', 'History']];
+
+/* ---------- The two layers above the page: one phase, and review mode ---------- */
+let opener = null, shownItem = null;
+function layer(id, label, html) {
+  let o = $('#' + id);
+  if (!html) { if (o) o.remove(); return null; }
+  if (!o) { o = document.createElement('div'); o.id = id; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', label); document.body.append(o); }
+  put(o, html);
+  return o;
+}
+function layers() {
+  const p = S.drawer && phase(S.drawer), R = S.review;
+  const d = layer('dr', 'Phase', p && `<div class="shade" data-do="shut"></div><aside data-key="${p.id}"><header><span>${p.id}, ${statusOf(p)}</span><button data-do="shut">Close</button></header><h2 tabindex="-1">${esc(p.title)}</h2>${quiet(p)}${phaseBody(p, 'dr')}</aside>`);
+  let html = '';
+  if (R) {
+    const L = R.ids.map(id => IX[id]), i = L[R.i], left = L.filter(isOpen).length;
+    const a = i && answerBox(i, 'rv', true);
+    html = `<header><span>${i ? `${R.i + 1} of ${L.length}` : n(L.length - left, 'answer')}</span><div class="pips">${L.map((x, j) => `<button data-do="jump" data-i="${j}" class="${isOpen(x) ? '' : 'done'} ${j === R.i ? 'here' : ''}" aria-label="Go to ${j + 1}, ${x.x.id}"></button>`).join('')}</div><button data-do="close">Close<kbd>Esc</kbd></button></header>` + (i
+      ? `<main><article data-key="${i.x.id}"><p class="kind">${KIND[i.k]}${i.x.phase && i.k === 'check' ? ` from ${esc(i.x.phase)}` : ''}<span>${esc(i.x.id)}</span></p><h2 tabindex="-1">${esc(titleOf(i))}</h2>${body(i)}${a.field}</article></main><footer>${a.buttons}<div class="move"><button data-do="prev" ${R.i ? '' : 'disabled'}>Back<kbd>←</kbd></button><button data-do="skip">Skip<kbd>→</kbd></button><button data-do="undo" ${past.length ? '' : 'disabled'}>Undo<kbd>Z</kbd></button></div></footer>`
+      : `<main><article class="end" data-key="end"><h2 tabindex="-1">${left ? n(left, 'item') + ' left for later' : 'That was everything'}</h2>${handOver()}<div class="row"><button class="quiet" data-do="close">Back to the plan</button>${left ? '<button class="quiet" data-do="review">Go through the rest</button>' : ''}</div></article></main>`);
+  }
+  const r = layer('rv', 'Review what needs you', html), top = r || d;
+  const now = r ? 'rv' + (R.ids[R.i] || 'end') : d ? 'dr' + S.drawer : null;
+  if (now && !shownItem) opener = document.activeElement;
+  // The page below is out of reach while a layer is open, for the keyboard and for screen readers too.
+  for (const e of [$('.side'), $('#view')]) e.inert = !!top;
+  if (d) d.inert = !!r;
+  document.body.style.overflow = top ? 'hidden' : '';
+  if (now !== shownItem) {
+    if (now) { $('h2', top).focus({ preventScroll: true }); const m = $('main', top); if (m) m.scrollTop = 0; }
+    else if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    shownItem = now;
+  }
+}
+function draw() {
+  if (!D) return;
+  const q = queue().length, m = D.meta;
+  put($('#nav'), NAV.map(([id, t]) => `<a href="#${id}" data-do="go" data-v="${id}" ${S.view === id ? 'aria-current="page"' : ''}>${t}${id === 'foryou' && q ? `<i>${q}</i>` : ''}</a>`).join(''));
+  // A long name breaks after a dot or a hyphen, not in the middle of a word.
+  put($('#name'), `${esc(m.project || m.plan).replace(/[.\-_/]/g, '$&<wbr>')}<small>${esc(m.title)}</small>`);
+  $('#built').textContent = `Updated ${day(m.built)}, ${(m.built || '').slice(11)}${m.sample ? '. Sample data' : ''}`;
+  put($('#view'), VIEWS[S.view]());
+  layers();
 }
 
-/* ---------- For you, decisions, log, review ---------- */
-function renderOwner() {
-  fill($('q-list'), D.questions.length ? D.questions.map(function (q) {
-    var ta = el('textarea', { id: 'note-' + q.id, placeholder: 'Your answer', 'aria-label': 'Answer to ' + q.id });
-    ta.value = S.notes[q.id] != null ? S.notes[q.id] : (noteOf(q.id) || q.answer || '');
-    var qsaved = watchNote(q.id, ta);
-    return el('li', {}, [
-      el('p', {}, [el('span', { class: 'pid', text: q.id + ' · ' + q.phase + ' ' }), el('span', { rich: q.text })]),
-      el('p', { class: 'small mut' }, [el('b', { text: 'Recommendation: ' }), q.recommendation]),
-      ta, qsaved,
-      el('div', { class: 'row' }, [
-        el('button', { type: 'button', class: 'btn ghost', text: 'Save answer', onclick: function () {
-          var sent = S.notes[q.id];
-          if (sent == null) { toast(ta.value.trim() ? 'This answer is already saved.' : 'Write an answer first.'); return; }
-          saveAnswer(q.id, { note: sent.trim() }).then(function (m) { settle(q.id, m, sent); renderNeeds(); toast(m); });
-        } }),
-        el('button', { type: 'button', class: 'btn ghost', text: 'Use the recommendation', onclick: function () {
-          var sent = S.notes[q.id] = ta.value = q.recommendation;
-          saveAnswer(q.id, { note: sent }).then(function (m) { settle(q.id, m, sent); renderNeeds(); toast(m); });
-        } })
-      ])
-    ]);
-  }) : [el('li', { class: 'empty', text: 'No open question.' })]);
-  fill($('t-list'), D.tasks.length ? D.tasks.map(function (t) {
-    var box = el('input', { type: 'checkbox', id: 'chk-' + t.id });
-    box.checked = doneOf(t);
-    box.addEventListener('change', function () { saveAnswer(t.id, { done: box.checked }).then(function (m) { if (m === NOT_SAVED) box.checked = doneOf(t); renderNeeds(); toast(m); }); });
-    return el('li', {}, el('label', { class: 'check' }, [box, el('span', {}, [el('span', { class: 'pid', text: t.id + ' ' }), el('span', { rich: t.text }), el('span', { class: 'small mut', text: ' Needed before ' + t.before + '.' })])]));
-  }) : [el('li', { class: 'empty', text: 'No task for you.' })]);
-  listInto($('h-list'), D.handChecks.map(function (h) { return h.text; }), 'The publish phase fills this in.');
-}
-// Plan changes: a session proposes them, the owner approves or rejects them. Open ones come first.
-function renderChanges() {
-  var list = (D.changes || []).slice().sort(function (a, b) { return (changeOf(b) === 'pending') - (changeOf(a) === 'pending'); });
-  $('c-box').hidden = !list.length;
-  fill($('c-list'), list.map(function (c) {
-    var open = !/^(approved|rejected)/.test(c.status), pill = el('span', { class: 'pill', id: 'pill-' + c.id });
-    var head = el('p', {}, [el('span', { class: 'pid', text: c.id + ' ' }), pill, el('span', { class: 'small mut', text: ' ' + [c.date, c.by].filter(Boolean).join(' · ') })]);
-    if (!open) return el('li', {}, [head, el('p', { rich: c.text })]);
-    var note = el('textarea', { id: 'note-' + c.id, placeholder: 'A reason or a correction, if you have one. It saves by itself.', 'aria-label': 'Note for ' + c.id });
-    note.value = S.notes[c.id] != null ? S.notes[c.id] : noteOf(c.id);
-    var saved = watchNote(c.id, note);
-    return el('li', { id: c.id }, [head, el('p', { rich: c.text }), el('div', { class: 'row', role: 'group', 'aria-label': 'Decision for ' + c.id }, [['approved', 'Approve'], ['rejected', 'Reject']].map(function (v) {
-      return el('button', { type: 'button', class: 'btn ghost', 'data-v': v[0], 'aria-pressed': 'false', text: v[1], onclick: function () {
-        var sent = S.notes[c.id];
-        saveAnswer(c.id, withDraft(c.id, { answer: v[0] })).then(function (m) { var ok = settle(c.id, m, sent); paintChanges(); renderNeeds(); toast(ok ? c.id + ': ' + v[0] + '. ' + m : m); });
-      } });
-    })), note, saved]);
-  }));
-  paintChanges();
-}
-function paintChanges() {
-  (D.changes || []).forEach(function (c) {
-    var pill = $('pill-' + c.id), cur = changeOf(c), li = $(c.id); if (!pill) return;
-    pill.textContent = cur; pill.className = 'pill ' + (/^approved/.test(cur) ? 'ok' : /^rejected/.test(cur) ? 'bad' : 'warn');
-    if (li) li.querySelectorAll('[data-v]').forEach(function (b) { var on = b.dataset.v === cur; b.setAttribute('aria-pressed', String(on)); b.className = 'btn ' + (on ? 'acc' : 'ghost'); });
-  });
-}
-// Messages: those waiting on this page, and those a session has already handled, with what it did.
-function renderMessages() {
-  var handled = {}; (D.messages || []).forEach(function (m) { handled[m.id] = m; });
-  var rows = (D.messages || []).map(function (m) { return { id: m.id, text: m.text, done: m.handled || 'recorded' }; });
-  Object.keys(answers).sort().forEach(function (id) { if (id.slice(0, 2) === 'M-' && answers[id].note && !handled[id]) rows.push({ id: id, text: answers[id].note, done: '' }); });
-  fill($('m-list'), rows.reverse().map(function (r) {
-    return el('li', {}, [el('p', { text: r.text }), el('p', { class: 'small' }, [el('span', { class: 'pill ' + (r.done ? 'ok' : 'warn'), text: r.done ? 'handled' : 'waiting for the next session' }), r.done ? ' ' + r.done : ''])]);
-  }));
-}
-function wireMessages() {
-  var box = $('msg-new'); box.value = S.notes['msg-new'] || '';
-  box.addEventListener('input', function () { S.notes['msg-new'] = box.value; });
-  $('msg-save').addEventListener('click', function () {
-    var text = box.value.trim(); if (!text) { box.focus(); toast('Write the message first.'); return; }
-    saveAnswer('M-' + Date.now(), { note: text }).then(function (m) {
-      if (m === NOT_SAVED) { toast(m); return; } // the message stays in the box
-      box.value = ''; delete S.notes['msg-new']; renderMessages(); renderNeeds(); toast('Message saved. ' + m);
+/* ---------- What the controls do ---------- */
+const DO = {
+  answer: b => answer(b.dataset.id, b.dataset.v), undo, send,
+  go(b) { S.view = b.dataset.v; S.open = null; draw(); scrollTo(0, 0); },
+  copy(b) {
+    // If the browser refuses, say so instead of failing silently.
+    const no = () => say('Copying was refused. Select the text instead.');
+    try { navigator.clipboard.writeText(texts[b.dataset.i]).then(() => say('Copied'), no); } catch (e) { no(); }
+  },
+  how(b) { S.how = b.dataset.v; try { localStorage.setItem('pf-how', S.how); } catch (e) { /* no storage in this view */ } draw(); },
+  ask(b) { S.ask = b.dataset.v || null; draw(); }, bulk: b => answerAll(b.dataset.v),
+  review() { S.review = { ids: queue().map(i => i.x.id), i: 0 }; draw(); },
+  jump(b) { S.review.i = +b.dataset.i; draw(); }, prev() { if (S.review.i) S.review.i--; draw(); }, skip() { if (S.review.i < S.review.ids.length) S.review.i++; draw(); }, close() { S.review = null; draw(); },
+  phase(b) { S.drawer = b.dataset.id; draw(); }, shut() { S.drawer = null; draw(); },
+  finding(b) { S.drawer = null; S.filter = { ...CLEAR }; S.open = b.dataset.id; S.view = 'findings'; draw(); $('.detail').scrollIntoView({ block: 'nearest' }); },
+  open(b) { S.open = b.dataset.id; draw(); if (innerWidth <= 900) $('.detail').scrollIntoView(); },
+  todecide() { S.filter = { ...CLEAR, state: 'to decide' }; S.open = null; S.view = 'findings'; draw(); scrollTo(0, 0); },
+  state(b) { S.filter.state = b.dataset.v; S.open = null; draw(); }, tab(b) { S.tab = b.dataset.v; draw(); }, fold() { S.allDone = !S.allDone; draw(); }, zoom(b) { S.zoom = S.zoom === b.dataset.id ? null : b.dataset.id; draw(); },
+  message() {
+    const text = (S.drafts.msg || '').trim(); if (!text) { $('#msg').focus(); return say('Write the message first.'); }
+    save('M-' + Date.now(), { note: text }).then(ok => {
+      if (!ok) return; // the text stays in the box
+      delete S.drafts.msg; $('#msg') && ($('#msg').value = ''); draw(); say(db ? 'Message saved' : 'Message kept in this browser');
     });
-  });
+  }
+};
+addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b); });
+addEventListener('input', e => {
+  const t = e.target, id = t.dataset.note;
+  if (id) { S.drafts[id] = t.value; if (id !== 'msg') { clearTimeout(timers[id]); timers[id] = setTimeout(saveNote, 1200, id); } return; }
+  if (t.dataset.f) { S.filter[t.dataset.f] = t.value; S.open = null; } else if (t.id === 'fq') { S.filter.q = t.value; S.open = null; } else if (t.id === 'lp') S.logPhase = t.value; else if (t.id === 'pick') S.pick = t.value; else return;
+  draw();
+});
+// Saved a moment later: a redraw that removes the field also takes the cursor out of it, and must finish first.
+addEventListener('focusout', e => { const id = e.target.dataset && e.target.dataset.note; if (id && id !== 'msg') { clearTimeout(timers[id]); timers[id] = setTimeout(saveNote, 0, id); } });
+addEventListener('keydown', e => {
+  const R = S.review;
+  if (e.key === 'Escape') { if (R) DO.close(); else if (S.drawer) DO.shut(); return; }
+  if (!R || /TEXTAREA|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = IX[R.ids[R.i]];
+  if (e.key === 'ArrowRight') DO.skip(); else if (e.key === 'ArrowLeft') DO.prev(); else if (e.key.toLowerCase() === 'z') undo();
+  else if (i && CHOICES[i.k][e.key - 1]) answer(i.x.id, CHOICES[i.k][e.key - 1][0]);
+});
+// A link can name a view, a phase, or an item: #plan, #P03, #F-007.
+function route() {
+  const h = location.hash.slice(1);
+  if (VIEWS[h]) { S.view = h; } else if (phase(h)) S.drawer = h; else if (IX[h]) { if (IX[h].k === 'decide') { S.view = 'findings'; S.open = h; } else S.view = 'foryou'; } else return;
+  draw();
 }
-function renderDecisions() {
-  fill($('d-rows'), D.decisions.map(function (d) { return el('tr', {}, [el('td', { class: 'mono', text: d.id }), el('td', { class: 'mono', text: d.date }), el('td', { rich: d.text }), el('td', { class: 'small mut', text: d.by })]); }));
-}
-function renderLog() {
-  var rows = D.log.slice().reverse().filter(function (l) { return !S.logPhase || l.phase === S.logPhase; });
-  fill($('log-list'), rows.length ? rows.map(function (l) { return el('li', {}, [el('span', { text: l.when }), el('span', { text: l.phase }), el('span', { text: l.kind }), el('span', { rich: l.text })]); }) : [el('li', { class: 'empty', text: 'No entry.' })]);
-}
-function wireLog() {
-  var seen = {}, sel = $('l-phase');
-  D.log.forEach(function (l) { if (!seen[l.phase]) { seen[l.phase] = 1; sel.appendChild(el('option', { text: l.phase })); } });
-  sel.value = S.logPhase; sel.addEventListener('input', function () { S.logPhase = sel.value; renderLog(); });
-}
-function renderReview() {
-  $('summary').textContent = D.summary;
-  listInto($('scope-list'), ['Areas: ' + D.scope.areas.join(', ') + '.', 'Coverage: ' + D.scope.coverage + '.', 'Depth: ' + D.scope.depth + '.', 'Not reviewed: ' + D.scope.notReviewed]);
-  listInto($('checked-list'), D.method.checked); listInto($('notrun-list'), D.method.notRun);
-  $('keep-box').hidden = !(D.keep && D.keep.length); listInto($('keep-list'), D.keep || []);
-  $('base-box').hidden = !(D.baseline && D.baseline.length); listInto($('base-list'), D.baseline || []);
-  fill($('facts-rows'), D.facts.map(function (f) { return el('tr', {}, [el('th', { text: f[0] }), el('td', { rich: f[1] })]); }));
-}
+addEventListener('hashchange', () => D && route());
 
 /* ---------- Start ---------- */
+// The plan arrives as a data file beside the page. Sessions replace that file and leave the page as it is.
 function start(saved) {
-  if (saved && saved.filters) S = Object.assign(S, saved);
-  // The plan arrives as a data file beside the page. Sessions replace only that file.
-  fetch('data.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (data) {
+  if (saved && saved.drafts) S = { ...S, ...saved, ask: null };
+  // A half-written note from a page made by version 1.0 is kept too.
+  else if (saved && saved.notes) { S.drafts = { ...saved.notes }; if (S.drafts['msg-new']) S.drafts.msg = S.drafts['msg-new']; delete S.drafts['msg-new']; }
+  try { S.how = localStorage.getItem('pf-how') || S.how; } catch (e) { /* no storage in this view */ }
+  fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
     D = data;
-    // Answers kept in this browser are stored per plan, so two plans never mix.
-    try { answers = JSON.parse(localStorage.getItem('pf-answers:' + D.meta.plan) || '{}') || {}; } catch (e) { answers = {}; }
-    renderTop(); renderPhases(); renderFindings(); wireFilters(); applyFilters(); renderChecks(); renderOwner(); renderChanges(); wireMessages(); renderMessages(); renderDecisions(); wireLog(); renderLog(); renderReview(); renderNeeds();
-    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }
+    // An ID goes into attributes and links as it is, so only the characters an ID can have are let through.
+    [D.phases, D.changes, D.questions, D.findings, D.checks, D.tasks, D.messages].forEach(L => L.forEach(x => { x.id = String(x.id).replace(/[^\w-]/g, ''); }));
+    const add = (k, L) => L.forEach(x => { IX[x.id] = { k, x }; });
+    add('gate', D.phases.filter(p => p.kind === 'gate')); add('change', D.changes); add('question', D.questions); add('decide', D.findings); add('check', D.checks); add('task', D.tasks);
+    // What was open before a new version of this page arrived may be gone from the plan.
+    if (S.review) { S.review.ids = S.review.ids.filter(id => IX[id]); S.review.i = Math.min(S.review.i, S.review.ids.length); }
+    if (!VIEWS[S.view]) S.view = 'now';
+    let kept = {}; try { kept = JSON.parse(localStorage.getItem(localKey()) || '{}') || {}; } catch (e) { /* nothing kept */ }
+    answers = kept; Object.keys(kept).forEach(id => early.add(id));
+    draw(); if (!(saved && saved.drafts)) route();
+    setInterval(draw, 60000); // running times and the quiet warning move on by themselves
     connect();
-  }).catch(function () { $('title').textContent = 'The plan data could not be loaded'; $('now').textContent = 'Reload the page. If this stays, the data file is missing from this page.'; });
+  }).catch(() => { if (!D) put($('#view'), '<section class="sec"><h2>The plan data could not be loaded</h2><p>Reload the page. If this stays, the data file is missing from this page.</p></section>'); });
 }
-// Connect to the page database when this view has one, and keep the saved answers in step.
+// Connect to the page database when this view has one, and keep the answers in step.
 function connect() {
-  var use = window.claude && window.claude.use; if (!use) return;
-  function repaint() {
-    D.findings.forEach(paintDecision); paintNotes(); paintChecks(); paintChanges(); renderMessages(); renderNeeds(); applyFilters(); if (!D.phases.length) renderTop();
-    D.tasks.forEach(function (t) { var b = $('chk-' + t.id); if (b && document.activeElement !== b) b.checked = doneOf(t); });
-  }
-  window.claude.use('db').then(function (handle) {
-    if (!handle) return;
-    handle.collection('owner').onSnapshot(function (snap) {
-      var cached = !!(snap.metadata && snap.metadata.fromCache);
+  const off = () => { if (!db) { link = 'off'; draw(); } };
+  if (!window.claude || !window.claude.use) return off();
+  setTimeout(off, 10000); // a view without a database may never say so
+  window.claude.use('db').then(handle => {
+    if (!handle) return off();
+    handle.collection('owner').onSnapshot(snap => {
+      const cached = !!(snap.metadata && snap.metadata.fromCache), got = {};
       if (cached && (db || !snap.docs.length)) return;
-      var fresh = {}; snap.docs.forEach(function (d) { fresh[d.id] = Object.assign({}, d.data() || {}); });
-      answers = fresh;
-      if (cached) Object.keys(early).forEach(function (id) { answers[id] = Object.assign({}, answers[id] || {}, early[id]); });
+      snap.docs.forEach(d => { got[d.id] = { ...d.data() }; });
+      if (cached) { answers = { ...got, ...answers }; return draw(); }
+      stored = got;
+      if (db) answers = { ...got, ...sending };
       else {
-        // Saving starts only now, when the stored answers are known: a save replaces the whole document,
-        // so one made earlier would erase a note that had not arrived yet.
-        stored = Object.assign({}, fresh); db = handle;
-        var waiting = early; early = {};
-        var sends = Object.keys(waiting).map(function (id) { return saveAnswer(id, waiting[id]); });
-        if (sends.length) Promise.all(sends).then(function (m) { repaint(); if (m.indexOf(NOT_SAVED) > -1) toast(NOT_SAVED); });
+        // Saving starts only now, when the stored answers are known: a save replaces the whole document, so one made
+        // earlier would erase a note that had not arrived yet. Answers given before, in this browser, are sent now
+        // unless the database holds a newer one.
+        const mine = answers; db = handle; link = 'on'; answers = { ...got };
+        const todo = [...early].filter(id => mine[id]).filter(id => !got[id] || (mine[id].updated || '') > (got[id].updated || ''));
+        Promise.all(todo.map(id => write(id, { ...got[id], ...mine[id] }))).then(ok => {
+          if (ok.every(Boolean)) { try { localStorage.removeItem(localKey()); } catch (e) { /* no storage in this view */ } } else say(REFUSED);
+          early.clear(); draw();
+        });
       }
-      repaint();
-    }, function () {});
-  });
+      draw();
+    }, off);
+    handle.collection('live').onSnapshot(snap => { live = {}; snap.docs.forEach(d => { live[d.id] = d.data(); }); draw(); }, () => {});
+  }, off);
+  lookForSession(); setInterval(lookForSession, 30000);
 }
-document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#"]'); if (!a) return; var t = document.getElementById(a.getAttribute('href').slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; });
-var hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(function () { return S; });
-if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 </script>
 </body>
 </html>
