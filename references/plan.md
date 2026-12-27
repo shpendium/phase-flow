@@ -81,8 +81,8 @@ The owner may change anything at any time: apply it, renumber nothing, and recor
 
 **An item approved after the plan was written** needs a place in it, and its approval covers that: do not ask a second time. Whichever session copies the approval, Status included, gives it one, unless another session is running a phase:
 
-- Choose a phase that has not started and already changes the same files, if that phase stays small enough. Otherwise write one new phase before the publish phase.
-- `record.mjs … place F-007 P05 P07` names its phase and the one that tests it in every place, with the approved C- item. Then write its work into "In scope" and "Done when" of the phase with `replace`. The report says where it went.
+- Choose a phase that has not started and already changes the same files, if that phase stays small enough. Otherwise write one new phase before the publish phase. When more than three such phases follow the last test phase, add a test phase after them.
+- `record.mjs … place F-007 P05 P07 --approved "the owner's words"` records the approval and names its phase and the one that tests it in every place, with the approved C- item. Then write its work into "In scope" and "Done when" of the phase with `replace`. The report says where it went.
 - Propose the C- item as "pending" instead, naming the item's ID, when the item needs more than one phase, would undo or repeat finished work, or conflicts with a decision. The check accepts an approved item without a phase only while such a proposal waits.
 
 A session that finds a later phase is wrong proposes a C- item with the reason and waits for the owner's approval before that phase starts. A new phase takes the next free number and says where it runs through "Depends on": numbers are names, not an order.

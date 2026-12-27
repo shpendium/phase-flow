@@ -77,10 +77,17 @@ const parts = {
     fs.writeFileSync(block, '### F-NEW · A typo on About\n\n- Type: defect\n- Area: Content and copy\n- Severity: minor\n- Effort: S\n- Evidence: confirmed\n- Where: about.html:9\n- Recommendation: defer\n- Decision: deferred\n- Decision note: kept\n- Phase:\n- Status: deferred\n- Origin: P06\n\n**Problem.** A typo.\n\n**Impact.** It looks careless.\n\n**Fix.** Correct it.\n');
     const added = await r.rec('add', 'F', '@' + block), id = (added.out.match(/F-\d+/) || [''])[0];
     ok('the list of deferred items follows the decisions', added.code === 0 && id && new RegExp('^Deferred: .*' + id, 'm').test(plan()) && /^Deferred: .*I-002/m.test(plan()), added.out);
+    const early = await r.rec('place', id, 'P06', 'P07'), placed = await r.rec('place', id, 'P06', 'P07', '--approved', 'yes, do it');
+    ok('an approval and its place are one step', early.code === 2 && placed.code === 0 && by(r.F(), id).decision === 'approved' && by(r.P().phases, 'P06').findings.includes(id) && !new RegExp('^Deferred: .*' + id, 'm').test(plan()), early.out + placed.out);
+    const shot = path.join(r.base, 'shot.PNG'); fs.writeFileSync(shot, 'x'); const form = k => `### K-NEW · P06 · A colour\n\n- Where: Home\n- Before: none\n- After: none\n- Look for: It reads well.\n- Picture before: none\n- Picture after: ${k}\n- Decision: pending\n- Note:\n`;
+    fs.writeFileSync(block, form(shot)); const seen = await r.rec('add', 'K', block), kid = (seen.out.match(/K-\d+/) || [''])[0]; fs.writeFileSync(block, form('nowhere.png')); const lost = await r.rec('add', 'K', block);
+    ok('a picture is copied under the number of its check', seen.code === 0 && fs.existsSync(path.join(r.dir, 'pictures', kid + '-after.png')) && lost.code === 2, seen.out + lost.out);
+    ok('"check" changes nothing', /^The check passes/.test((await r.rec('check')).out));
     await r.rec('add', 'Q', 'P06 · Which number? · Recommendation: none · Blocks: P06'); const q = r.P().questions.at(-1).id, said = await r.rec('decide', q, 'The number is 1 · decided by the owner');
     ok('who decided is written once', said.code === 0 && /The number is 1 \(Q-\d+\) · decided by the owner$/m.test(plan()), said.out);
     await r.rec('start', 'P06'); await r.rec('tick', 'P06', by(r.P().phases, 'P06').doneWhen.map((d, i) => i + 1).join(','), 'Met.');
-    fs.writeFileSync(r.report, REPORT.replace('Next: none', 'Next: P08')); const end = await r.rec('finish', 'P06', 'completed', r.report, '--now', 'Done.');
+    fs.writeFileSync(r.report, REPORT.replace('Next: none', 'Next: P08')); const end = await r.rec('finish', 'P06', 'completed', r.report, '--now', 'Done.', '--waiting', 'none');
+    ok('the log does not say that it waits for nothing', !/Waits for: none/.test(fs.readFileSync(path.join(r.dir, 'log.md'), 'utf8')));
     ok('the report names the same next phase as the plan', end.code === 0 && r.P().now.next === 'P07' && !/^- Next: P08/m.test(plan()), end.out);
     r.end();
   },
@@ -118,7 +125,9 @@ const parts = {
     const drop = (t, id) => t.replace(new RegExp(`^### ${id} ·[\\s\\S]*?(?=^### P|^## )`, 'm'), '');
     const r = await repo(t => drop(drop(t, 'P03'), 'P07').replace(/^(- Depends on: .*)$/gm, l => l.replace(/P03|P07/g, 'P06').replace(/^- Depends on: P06$/, '- Depends on: P02')).replace(/^(\| [FIR]-\d+ \|.*\| P\d\d \| )P\d\d( \|)/gm, '$1P08$2').replace(/^- Next: .*/m, '- Next: P06').replace(/(### P08 ·[\s\S]*?- Depends on: ).*/, '$1P05, P06'));
     const four = await r.tool('check.mjs', r.dir); r.edit(t => t.replace(/(### P01 ·[\s\S]*?- Kind: )build/, '$1gate').replace(/^- Next: .*/m, '- Next: P06')); const three = await r.tool('check.mjs', r.dir);
-    ok('more than three build phases need a test phase', four.code === 1 && /4 build phases/.test(four.out), four.out); ok('up to three are tested in the publish phase', !/no test phase\. Only/.test(three.out), three.out); r.end();
+    ok('more than three build phases need a test phase', four.code === 1 && /4 build phases/.test(four.out), four.out); ok('up to three are tested in the publish phase', !/no test phase\. Only/.test(three.out), three.out);
+    const block = (t, id) => t.match(new RegExp('^### ' + id + ' ·[\\s\\S]*?(?=^#{2,3} (?!#))', 'm'))[0], s = await repo(); s.edit(t => t.replace(/^### P08 ·/m, () => ['P21', 'P22', 'P23', 'P24'].map(n => block(t, 'P06').replaceAll('P06', n).replace(/^- Findings: .*/m, '- Findings: none').replace(/^- Status: .*/m, '- Status: not started')).join('') + '### P08 ·'));
+    const late = await s.tool('check.mjs', s.dir); ok('phases added after the last test phase ask for one more', /4 build phases come after the last test phase P07/.test(late.out), late.out); s.end(); r.end();
   },
   async saving() {
     const r = await repo(upTo('P06')), far = path.join(r.base, 'far.git'); await start('git', ['init', '-q', '--bare', far], r.base); await r.git('remote', 'add', 'origin', far);

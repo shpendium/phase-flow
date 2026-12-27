@@ -13,14 +13,18 @@
 //   now "where the plan stands" [--next P04] [--waiting "text"]   rewrite Now
 //   log P03 finding "text"                 add one line to the log
 //   add D|Q|T|C "text"                     add a decision, question, task, or plan change with the next free number
-//   add F|I|R|K block.md                   add a finding or an owner check; the file starts with "### F-NEW · title" or "### K-NEW · P03 · title"
+//   add F|I|R|K block.md                   add a finding or an owner check; the file starts with "### F-NEW · title" or "### K-NEW · P03 · title".
+//                                          A picture is named by the path where it lies now: it is copied to pictures/ under the check's number
 //   set F-007 "Decision" "approved"        change one field of a finding, phase, or check, or: set T-001 done · set C-001 approved
 //                                          several fields that belong together: set F-007 Decision approved Phase P03 Status planned
 //   set M-123 Handled "what was done"      say what became of a message of the owner
 //   set plan round 2                       change a value at the top of plan.md or findings.md
-//   place F-007 P05 P07                    give an approved item its phase and the phase that tests it, everywhere that is written
+//   place F-007 P05 P07 [--approved "the owner's words"]
+//                                          give an approved item its phase and the phase that tests it, everywhere that is written;
+//                                          --approved also records the approval, when the owner has just given it
 //   replace P03 "old text" "new text"      correct a text in a phase, finding, check, question, task, or any other item, or in: now, facts, rules
 //   message M-123 "the words"              copy a message of the owner
+//   check                                  run the check and change nothing
 //   form F|I|R|K|Q|T|C|report              print an empty form to fill in; nothing is changed
 //   save "Plan: P03 completed" [--trailer "text"] [--push]
 //                                          delete the built page and commit the record and nothing else; --push also pushes the plan's branch
@@ -168,6 +172,7 @@ const DO = {
     done.push(`${id}: ${p.doneWhen.filter((x, j) => x.done || want.includes(j + 1)).length} of ${p.doneWhen.length} done${min >= 0 ? `, ${min} min since it was taken up` : ''}.`);
   },
   finish([id, status, report]) {
+    if (/^none\.?$/i.test(flat(opt.waiting) || '')) opt.waiting = '';
     const p = phase(id); if (!['completed', 'partial', 'blocked'].includes(status)) stop('The status is completed, partial, or blocked.');
     if (p.kind === 'gate') stop(`${id} is a step of the owner. Use: gate ${id} "what was decided".`);
     if (p.status !== 'in progress' && !(p.status === 'completed' && status !== 'completed')) stop(`${id} is "${p.status}". Use start or resume first.`);
@@ -230,7 +235,13 @@ const DO = {
       if (letter === 'T' && !/Needed before: .*Claude can: /.test(t)) stop('A task reads: the task · Needed before: P05 · Claude can: …');
       add(place, letter === 'T' ? `- [ ] ${id} · ${t}` : letter === 'Q' ? `- ${id} · ${t.replace(/( · Answer:.*)?$/, ' · Answer:')}` : letter === 'C' ? `- ${id} · ${today} · ${t.replace(/( · (pending|approved|rejected))?$/, (m, s, v) => ` · ${v || 'pending'}`)}` : `- ${id} · ${today} · ${/ · (decided|chosen) by /.test(t) ? t : t + ' · chosen by the session'}`);
     } else {
-      const b = text('@' + what.replace(/^@/, '')), name = letter === 'K' ? 'plan.md' : 'findings.md'; if (!b.startsWith(`### ${letter}-NEW ·`)) stop(`The file starts with "### ${letter}-NEW · …".`);
+      let b = text('@' + what.replace(/^@/, '')); const name = letter === 'K' ? 'plan.md' : 'findings.md'; if (!b.startsWith(`### ${letter}-NEW ·`)) stop(`The file starts with "### ${letter}-NEW · …".`);
+      // The number of a check is known only now, so its pictures get their names here.
+      if (letter === 'K') b = b.replace(/^- Picture (before|after): *(.+)$/gm, (line, when, at) => {
+        const from = at.trim().replace(/^`|`$/g, ''); if (/^none$/i.test(from) || fs.existsSync(path.join(dir, from))) return line;
+        if (!fs.existsSync(from)) stop(`The picture ${from} does not exist.`); const to = `pictures/${id}-${when}${path.extname(from).toLowerCase()}`;
+        fs.mkdirSync(path.join(dir, 'pictures'), { recursive: true }); fs.copyFileSync(from, path.join(dir, to)); return `- Picture ${when}: ${to}`;
+      });
       const L = file(name).L, section = letter === 'K' ? '## Owner checks' : null, r = section && span(name, section, 2);
       // A finding goes after the last one, so a later round stays together.
       const last = section ? r[1] : (() => { let e = -1; L.forEach((l, i) => { if (/^### [FIR]-\d+ ·/.test(l)) e = span(name, l, 3)[1]; }); return e < 0 ? L.length : e; })();
@@ -240,9 +251,10 @@ const DO = {
   },
   place([id, to, tested]) {
     const f = F && F.findings.find(x => x.id === id); if (!f || !to || !tested) stop('Usage: place F-007 P05 P07: the item, its phase, and the phase that tests it.');
-    const p = phase(to), q = phase(tested); if (f.decision !== 'approved') stop(`${id} is ${f.decision}, not approved.`);
+    const p = phase(to), q = phase(tested); if (f.decision !== 'approved' && !opt.approved) stop(`${id} is ${f.decision}, not approved. When the owner has just approved it, add --approved "their words".`);
     if (p.kind !== 'build' || p.status !== 'not started') stop(`${to} is a ${p.kind} phase and "${p.status}". Choose a build phase that has not started.`);
     if (!/^(test|publish)$/.test(q.kind) || q.status === 'completed' || P.phases.indexOf(q) <= P.phases.indexOf(p)) stop(`${tested} cannot test it: choose a test or publish phase after ${to} that is not completed.`);
+    if (f.decision !== 'approved') { put('findings.md', item('findings.md', id), 'Decision', 'approved'); put('findings.md', item('findings.md', id), 'Decision note', `${today} ${flat(opt.approved)}`); }
     put('findings.md', item('findings.md', id), 'Phase', to);
     for (const x of q.kind === 'test' ? [p, q] : [p]) if (!x.findings.includes(id)) put('plan.md', item('plan.md', x.id), 'Findings', [...x.findings, id].join(', '));
     const { L } = file('plan.md'), row = `| ${id} | ${f.title.replace(/\|/g, '/')} | ${to} | ${tested} | planned |`, had = L.findIndex(l => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(l));
@@ -287,6 +299,10 @@ const OTHER = {
     else if (kind === 'K') console.log(cut(plan, /^### K-001 [\s\S]*?(?=^## )/m).replace('K-001', 'K-NEW'));
     else if (kind === 'report') console.log(cut(plan, /(?<=^#### Report\n)[\s\S]*?(?=^### )/m).replace(/<!--[\s\S]*?-->\n*/g, ''));
     else if (/^[QTC]$/.test(kind || '')) console.log(line(kind)); else stop('The forms are F, I, R, K, Q, T, C, and report.');
+  },
+  check() {
+    const c = check(dir); if (c.fail.length) { console.log('THE CHECK FAILS:'); c.fail.forEach(l => console.log('  - ' + l)); } else console.log('The check passes.');
+    c.review.forEach(l => console.log('  - ' + l)); if (c.fail.length) process.exit(1);
   },
   save([message]) {
     if (!message) stop('Give the commit message.'); const fm = (P || F || {}).fm || {}, bad = check(dir).fail;

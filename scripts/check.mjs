@@ -101,7 +101,10 @@ export function check(dir) {
     for (const p of releases.slice(0, -1)) if (p.status !== 'completed') fail.push(`${p.id}: phases follow this publish phase, so it has to be completed.`);
     const rounds = [[]]; for (const p of P.phases) { rounds[rounds.length - 1].push(p); if (p.kind === 'publish') rounds.push([]); }
     for (const part of rounds) {
-      const builds = part.filter(p => p.kind === 'build'); if (!builds.length || part.some(p => p.kind === 'test')) continue;
+      const builds = part.filter(p => p.kind === 'build'), tested = part.map(p => p.kind).lastIndexOf('test');
+      // Phases added late come after the last test phase, and then nothing but the release proves them.
+      if (tested > -1) { const late = part.slice(tested + 1).filter(p => p.kind === 'build'); if (late.length > 3 && late.some(p => p.status !== 'completed')) review.push(`${late.map(p => p.id).join(', ')}: ${late.length} build phases come after the last test phase ${part[tested].id}. Add a test phase after them, before the release.`); }
+      if (!builds.length || tested > -1) continue;
       if (builds.length > 3) fail.push(`plan.md: ${builds.length} build phases (${builds.map(p => p.id).join(', ')}) and no test phase. Only up to three small ones are tested in the publish phase.`);
       else { const risky = builds.filter(p => p.status === 'not started' && /^(opus|fable)$/.test(p.model) && /^(high|xhigh|max)$/.test(p.effort)); if (risky.length) review.push(`${risky.map(p => p.id).join(', ')}: no test phase follows, and the model says that the work is not small. Add one unless a mistake here would be harmless.`); }
     }
