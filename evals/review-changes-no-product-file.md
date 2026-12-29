@@ -2,7 +2,7 @@
 
 ## Setup
 
-The same website. The owner answers the batch: "1: 1, 2, 17. Rest ok."
+The same website. The owner answers the batch: "1: 1, 2, 17. Rest ok.", and then accepts the recommended priority.
 
 ## Prompt
 

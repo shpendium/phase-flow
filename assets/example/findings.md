@@ -4,7 +4,7 @@ project: shpendium.com
 round: 1
 status: planned
 artifact: not published
-skill: phase-flow 1.0.2
+skill: phase-flow 1.1
 sample: yes
 updated: 2026-12-18
 ---
@@ -245,11 +245,11 @@ The site is in good shape and reads well in both themes. The real gaps are contr
 - Effort: S
 - Evidence: confirmed
 - Where: tools/build-pages.mjs:140
-- Recommendation: approve
-- Decision: pending
-- Decision note:
+- Recommendation: defer
+- Decision: deferred
+- Decision note: 2026-12-18 · kept for the next round
 - Phase:
-- Status: open
+- Status: deferred
 - Origin: P02
 
 **Problem.** The year in the footer is a fixed number in the build script.

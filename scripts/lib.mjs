@@ -3,6 +3,7 @@
 // No dependencies, so it runs on any machine that has Node 18 or later.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Read a text file with Unix line endings, or null when it does not exist.
 export function read(file) {
@@ -111,6 +112,9 @@ const labelAt = (p, label, from) => { for (let i = p.length - 1; i >= from; i--)
 const joined = (p, from, to) => p.slice(from, to < 0 ? undefined : to).join(' · ');
 const valueOf = (p, at, to) => (at < 0 ? '' : joined(p, at, to).replace(/^[^:]*:\s*/, ''));
 
+// A picture field holds a file in the plan folder's pictures/ folder, or nothing.
+const picture = v => (!v || /^none$/i.test(v) ? '' : v.replace(/`/g, ''));
+
 // ---------- answers.json ----------
 // The answers a session has already copied from the page, as { id: key }. The page works out the same key, so both
 // agree on which answers are new. The time is part of the key: the same answer given again later is a new answer.
@@ -154,6 +158,13 @@ export function parseFindings(file) {
 }
 
 // ---------- plan.md ----------
+// A long list of a phase's report lives in a file of its own, reports/P03.md, so plan.md stays short. The page shows it all the same.
+export const detailsFile = v => { const m = /^`?(reports\/[\w.-]+\.md)`?$/.exec(Array.isArray(v) ? (v.length === 1 ? v[0] : '') : v || ''); return m ? m[1] : ''; };
+function details(dir, v) {
+  const name = detailsFile(v), raw = name && read(path.join(dir, name));
+  if (!name) return Array.isArray(v) ? v : v ? [v] : [];
+  return raw == null ? [] : raw.split('\n').map(l => l.replace(/^\s*(?:- |#+ )/, '').trim()).filter(Boolean);
+}
 export function parsePlan(file) {
   const raw = read(file);
   if (raw == null) return null;
@@ -178,7 +189,7 @@ export function parsePlan(file) {
       inScope: bullets(section(sub, 'In scope')).map(b => b.text), notIn: bullets(section(sub, 'Not in this phase')).map(b => b.text),
       doneWhen: bullets(section(sub, 'Done when')).map(b => ({ text: b.text, done: !!b.done })),
       prompt: code(section(sub, 'Prompt')),
-      report: hasReport ? { changed: arr(rep['what changed']), numbers: arr(rep.numbers), checks: arr(rep.checks), forYou: arr(rep['for you']), details: arr(rep.details), next: arr(rep.next).join(' ') } : null
+      report: hasReport ? { changed: arr(rep['what changed']), numbers: arr(rep.numbers), checks: arr(rep.checks), forYou: arr(rep['for you']), details: details(path.dirname(file), rep.details), detailsFile: detailsFile(rep.details), next: arr(rep.next).join(' ') } : null
     };
   });
   const coverageText = section(top, 'Coverage');
@@ -195,18 +206,18 @@ export function parsePlan(file) {
     phases, coverage, deferred: ids(cf.deferred), rejected: ids(cf.rejected),
     decisions: bullets(section(top, 'Decisions')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', text: p[2] || '', by: p.slice(3).join(' · ') }; }),
     questions: bullets(section(top, 'Questions for the owner')).map(b => {
-      const p = parts(b.text), ans = labelAt(p, 'Answer', 2), rec = labelAt(p, 'Recommendation', 2);
-      return { id: p[0], phase: p[1] || '', text: joined(p, 2, rec < 0 ? ans : rec), recommendation: valueOf(p, rec, ans), answer: valueOf(p, ans, -1) };
+      const p = parts(b.text), ans = labelAt(p, 'Answer', 2), blk = labelAt(p.slice(0, ans < 0 ? undefined : ans), 'Blocks', 2), rec = labelAt(p, 'Recommendation', 2), after = blk < 0 ? ans : blk;
+      return { id: p[0], phase: p[1] || '', text: joined(p, 2, rec < 0 ? after : rec), recommendation: valueOf(p, rec, after), blocks: valueOf(p, blk, ans), answer: valueOf(p, ans, -1) };
     }),
     // Owner checks: visible changes the owner should look at before release, written by the phase that made them.
     checks: sections(section(top, 'Owner checks'), 3).map(c => {
       const h = c.title.match(/^(K-\d+)\s*·\s*(P\d+)\s*·\s*(.*)$/) || [null, c.title, '', ''];
       const k = fields(c.text);
-      return { id: h[1], phase: h[2], title: h[3], where: k.where || '', before: k.before || '', after: k.after || '', lookFor: k['look for'] || '', decision: k.decision || 'pending', note: k.note || '' };
+      return { id: h[1], phase: h[2], title: h[3], where: k.where || '', before: k.before || '', after: k.after || '', lookFor: k['look for'] || '', pictures: [picture(k['picture before']), picture(k['picture after'])], decision: k.decision || 'pending', note: k.note || '' };
     }),
     // Free messages the owner wrote on the page, and what a session did with each.
     messages: bullets(section(top, 'Owner messages'), '\n').map(b => { const p = parts(b.text), h = labelAt(p, 'Handled', 2); return { id: p[0], date: p[1] || '', text: joined(p, 2, h), handled: valueOf(p, h, -1) }; }),
-    tasks: bullets(section(top, 'Owner tasks')).map(b => { const p = parts(b.text), n = labelAt(p, 'Needed before', 1); return { id: p[0], text: joined(p, 1, n), before: valueOf(p, n, -1), done: !!b.done }; }),
+    tasks: bullets(section(top, 'Owner tasks')).map(b => { const p = parts(b.text), n = labelAt(p, 'Needed before', 1), c = labelAt(p, 'Claude can', 1); return { id: p[0], text: joined(p, 1, n < 0 ? c : n), before: valueOf(p, n, c), help: valueOf(p, c, -1), done: !!b.done }; }),
     changes: bullets(section(top, 'Plan changes')).map(b => { const p = parts(b.text); return { id: p[0], date: p[1] || '', by: p[2] || '', text: p.length > 4 ? p.slice(3, -1).join(' · ') : p[3] || '', status: p.length > 4 ? p[p.length - 1] : '' }; }),
     handChecks: bullets(section(top, 'By-hand checks after release')).map(b => { const p = parts(b.text); return { id: p[0], text: p.slice(1).join(' · '), done: !!b.done }; })
   };
@@ -219,9 +230,38 @@ export function parseLog(file) {
   return bullets(split(raw).body).map(b => { const p = parts(b.text); return { when: p[0], phase: p[1] || '', kind: p[2] || '', text: p.slice(3).join(' · ') }; }).filter(l => /^\d{4}-\d{2}-\d{2}/.test(l.when));
 }
 
+// Minutes a phase was worked on, from its own log lines, the same way the page counts them: the time from "blocked"
+// or "done" to "resumed" is waiting, and so is a silence of more than two hours.
+export function worked(log, id) {
+  let state = '', last = 0, held = 0, total = 0;
+  for (const l of log.filter(l => l.phase === id && /\d:\d\d$/.test(l.when))) {
+    const t = Date.parse(l.when.replace(' ', 'T')), gap = t - last > 2 * 60 * 60 * 1000 ? 0 : Math.max(0, t - last);
+    if (l.kind === 'start' || l.kind === 'resumed') { state = 'on'; held = 0; }
+    else if (state === 'on') { total += gap; if (/done|blocked/.test(l.kind)) state = l.kind; }
+    else if (state === 'done') { held += gap; if (/done|blocked|check/.test(l.kind)) { total += held; held = 0; state = l.kind === 'blocked' ? 'blocked' : 'done'; } }
+    else if (state === 'blocked' && l.kind !== 'decision') state = 'on';
+    last = t;
+  }
+  return Math.round(total / 60000);
+}
+
 // Read a whole plan folder. plan.md may be absent while the work is still at the review stage.
 export function readRecord(dir) {
   return {
     dir, findings: parseFindings(path.join(dir, 'findings.md')), plan: parsePlan(path.join(dir, 'plan.md')), log: parseLog(path.join(dir, 'log.md'))
   };
+}
+
+// The plan's own copy of the scripts, in .tools beside the plan folders. The helpers of an automatic run work from it,
+// so it has to be there when a phase starts, also where no page can be built or published.
+// Run from that copy itself this does nothing, and the skill's own example needs none.
+export function copyTools(dir) {
+  const here = path.dirname(fileURLToPath(import.meta.url)), assets = path.resolve(here, '..', 'assets'), plans = path.dirname(path.resolve(dir));
+  if (!fs.existsSync(path.join(assets, 'page', 'index.html')) || plans === assets) return;
+  const to = path.join(plans, '.tools');
+  fs.mkdirSync(path.join(to, 'templates'), { recursive: true });
+  // The templates go with it, because "record.mjs … form" prints the empty forms from them.
+  for (const f of ['plan.md', 'findings.md']) fs.copyFileSync(path.join(assets, 'templates', f), path.join(to, 'templates', f));
+  for (const f of ['lib.mjs', 'build.mjs', 'check.mjs', 'answers.mjs', 'times.mjs', 'brief.mjs', 'record.mjs']) fs.copyFileSync(path.join(here, f), path.join(to, f));
+  fs.copyFileSync(path.join(assets, 'page', 'index.html'), path.join(to, 'index.html'));
 }

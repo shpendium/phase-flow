@@ -1,81 +1,66 @@
-# Repository, branches, commits, and deploys
+# Repository, branches, pushes, CI, and merges
+
+The commit rules are in `SKILL.md`, "Standing rules". `references/git-setup.md` holds what is needed once per project: what deploys, a public repository, a folder without git, the separate working folder, CI that runs twice, and the rules of the platform.
 
 ## What to look at first
 
-Before any question, find out:
-
-1. Is this a git repository? If not, see "No git" below.
-2. Is there a remote, and is it GitHub with a working `gh` command?
-3. The base branch: the one that deploys, usually `main` or `master`.
-4. The current branch, and `git status`.
-5. The operating system and shell.
-6. Records the repository already keeps: `CLAUDE.md`, a progress or decisions file, earlier plan folders.
-
-## What the product deploys
-
-The record holds findings in full, which can include security problems. Before creating the plan folder, work out what is deployed: the folder the host publishes, and how the build fills it. If `docs/plans/` would be published (the host serves the repository root, or the build copies every folder), say so in the opening batch and recommend excluding `docs/` from the build or the publish folder as the first change of the plan. Until that is fixed, write it as the first finding, rated major, and repeat the warning in every closing report.
+One call, before any question: is this a git repository (if not, `git-setup.md`); the remote, and whether `gh` works; the base branch, the one that deploys; the current branch; `git status`; the operating system; and the records it keeps, such as `CLAUDE.md` and earlier plan folders. When a plan exists, its "Repository facts" answer most of this.
 
 ## Uncommitted changes
 
-If `git status` shows changes that this plan did not make, stop before touching anything. Show the changed files and ask, in the opening batch:
+When `git status` shows changes this plan did not make, stop before touching anything. Show the files and ask in the opening batch:
 
-1. **Work in a separate folder** beside this one and leave these changes alone. Recommended whenever the changes look unfinished or unrelated.
+1. **Work in a separate folder** (`git-setup.md`) and leave these changes alone. Recommended whenever they look unfinished or unrelated.
 2. **Commit them first,** if the owner says they are finished. The owner names the message; the commit goes on their current branch, not the plan branch.
-3. **Continue here,** if the owner says the changes belong to this work.
+3. **Continue here,** if the owner says they belong to this work: `record.mjs … start P03 --allow "what the owner said"`.
 
 Never stash, reset, or overwrite them.
 
-## The separate working folder
+## Branches
 
-Create it with `git worktree add ../<repo-name>-<plan-slug> -b plan/<slug> origin/<base>` after a `git fetch`. From then on every session works only in that folder; write its absolute path as `workdir` in `plan.md`. The original folder is never switched, staged, committed, or edited.
+One branch per plan, `plan/<slug>`, cut from the up-to-date base branch when the review starts. The record and every phase are committed there. A later round of the same plan has a new branch, `plan/<slug>-round-2`, cut from the base branch after the earlier round was released; its name goes into `branch` in both files. A small fix has its own branch (`fix.md`).
 
-## The plan branch
+**The base branch is changed in two places only:** the publish phase and a small fix, each after the owner's yes (`publish.md`, step 8; `fix.md`). Nothing else commits to it, merges into it, or pushes it.
 
-One branch per plan, `plan/<slug>`, cut from the up-to-date base branch when the review starts. The record and every phase's work are committed there. Nothing is committed to the base branch before the publish phase.
+## The record in git
 
-## Commits
-
-- Small commits, one per finished piece of work, in the repository's own message style.
-- Stage files by name. Never `git add .` or a whole folder.
-- Generated files go in the same commit as the change that produced them.
-- The record is committed separately from product changes, with a message such as "Plan: P03 completed".
-- Never commit secrets or `.env` files. Never read them into the conversation.
+`record.mjs … save "Plan: P03 completed"` commits it, apart from the product. Two commits per phase are enough: when it starts and when it ends. Answers and ticks in between go with the next one.
 
 ## Pushes and the pull request
 
-- With a remote: push the plan branch at the end of each session. Never push to the base branch. Never force-push.
-- With GitHub and a working `gh`: open one draft pull request when the plan is written, titled with the plan's title and linking the tracker page. Later phases only push to it. The publish phase marks it ready.
-- Without a remote: commit locally and say in each report that nothing is backed up outside this computer.
+- **One push per phase:** at its end by hand; in an automatic run by the main session, after the phase passed its check. Every push can start CI and a preview build, so a tick, an answer, or a corrected sentence is never pushed alone.
+- **At the end of every session** nothing is left unpushed when there is a remote.
+- **With GitHub and a working `gh`:** one draft pull request when the plan is written, if the owner agreed, titled like the plan and linking the tracker page. The publish phase marks it ready.
+- **Without a remote:** say in each report that nothing is backed up outside this computer.
 
 ## CI
 
-Find out what runs automatically on a push or a pull request, how long it takes, and how its result is read (for GitHub, `gh run list` and `gh run watch`). Write it under "CI" in Repository facts.
+Find out once what runs on a push or a pull request, how long it takes, which tests it covers, and how to read its result, and write it into "Repository facts".
 
-- A build phase pushes and does not wait for CI.
-- A test phase and the publish phase wait for the CI result of their last push and treat a failure as their own work when the plan caused it. A failure that also occurs on the base branch is a finding.
-- Never merge while CI for the head commit is failing or still running.
+- **Before a phase starts,** look at the last result (`run.md`, "Starting"). Red is repaired before new work is built on it.
+- **After its push,** a build phase does not wait. A test phase and the publish phase do, as `run.md` says under "Ending".
+- **What CI runs is not run here a second time** in the publish phase, when the result for the same commit can be read.
+- A failure that also occurs on the base branch is a finding. A test that fails once and passes unchanged is named in the report, not hidden by running it again.
+- Never merge while CI for the head commit is failing or running.
+- Never write `[skip ci]` into a commit while the plan runs: it would also skip the product changes pushed with it. Only the closing record carries it (`publish.md`).
+
+## Merging into the base branch
+
+- **Always a merge commit,** never squash or rebase: the record names the commits of each phase, and each phase can still be taken back alone. `gh pr merge <number> --merge --match-head-commit <commit that was tested>`, or without a pull request `git merge --no-ff <branch>` and a push. When the repository allows only squash merges, say so in the question to the owner: the release can then only be taken back as a whole.
+- **Exactly what was tested.** When the base branch moved after the last test run, bring it in and test again.
+- Where the base branch is protected, follow its rules. Never go around them, also not with the owner's own rights.
 
 ## Deploys
 
-Nothing deploys before the publish phase. Where merging to the base branch is what deploys, that merge happens once, in the publish phase, after the owner's yes. A preview deploy of the plan branch may be used by test phases when the host creates one automatically.
-
-## No git
-
-Ask once whether to start using git here, and recommend yes: without it, phases cannot be undone or resumed safely. On yes, run `git init`, add a `.gitignore` that fits the stack, and commit the current state as the baseline on the base branch before creating the plan branch. On no, work without commits: each phase's report lists the files it changed, and the resume procedure can only restart a phase, not continue it.
-
-## Existing records and ignored files
-
-- Add one pointer line to `CLAUDE.md` if the repository has one: "Phased plans live in `docs/plans/`; run `/phase-flow status` to see where one stands." Copy nothing into older progress or decisions files.
-- `docs/plans/.tools/` holds the plan's own copy of the check and build scripts and the page template, refreshed by every build. Commit it with the record.
-- Add `.phase-flow/` to `.gitignore`. It holds the built tracker page for a few seconds and is deleted after publishing.
-
-## Platform rules
-
-Write the rules that apply into "Repository facts" under Platform, so every phase follows them.
-
-- **Windows:** keep LF line endings in files that have them; do not use `sed -i`; quote every path, since folders often contain spaces; in Git Bash, prefix a command that passes a path starting with `/` with `MSYS_NO_PATHCONV=1`; keep browser test profiles out of folders synced by a cloud drive.
-- **All systems:** stop only the processes this session started; start long-running commands in the background and do not wait on a foreground timeout; pick a free port instead of assuming one.
+Nothing deploys before the publish phase, except a small fix with the owner's yes. Where merging deploys, that merge happens once. A test phase may use a preview deploy the host makes by itself.
 
 ## Cleanup after publishing
 
-On the owner's yes: `git worktree remove` the separate folder, and delete the merged plan branch locally and on the remote. Leave both in place if the release was declined.
+Once the release is live and checked, and `git branch --merged <base>` names the plan's branch:
+
+1. **When the record is on this computer only and the plan has a separate folder,** that folder holds the only copy. First run `record.mjs <plan folder> keep <main folder>`. It copies the record to the main folder and compares every file. Go on only when it says so.
+2. Look at `git status --ignored` in the separate folder. `git worktree remove` deletes ignored files without a word. Ask about anything that cannot be made again, such as an `.env` file.
+3. `git worktree remove` the separate folder. In the folder that stays, bring the base branch up to date: `git switch <base>` and `git merge --ff-only origin/<base>`.
+4. Delete the merged branch **on the remote first,** then here: `git push origin --delete <branch>`, `git fetch --prune`, `git branch -d <branch>`. The other way round git refuses, because the remote copy lacks the closing record. A branch the platform has already deleted needs only the last two. Never use `-D`.
+
+Leave folder and branch when the release was declined, the live check failed, or the owner wants to keep them.

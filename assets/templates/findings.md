@@ -5,7 +5,7 @@ round: 1
 status: review
 branch: {plan/slug}
 artifact: not published
-skill: phase-flow 1.0.2
+skill: phase-flow 1.1
 updated: {YYYY-MM-DD}
 ---
 
@@ -133,7 +133,7 @@ FIELD RULES
 - Severity: critical = data loss, security, or a blocked main flow. major = a real user or owner problem with a workaround. minor = polish.
 - Effort: S = under one phase. M = one phase. L = more than one phase.
 - Evidence: confirmed = reproduced or measured in this review. read in code = seen in the code, not reproduced. reported = told by the owner or a user, not yet checked.
-- Decision: pending, approved, rejected, deferred, or discuss. Only the owner sets it. A session copies it here from the page or from the owner's numbered answer and adds the date in "Decision note".
+- Decision: pending, approved, rejected, deferred, or discuss. The owner sets it. A session copies it here from the page or from the owner's numbered answer and adds the date in "Decision note". One exception: a small problem noticed during a phase is written as deferred, with the note "kept for the next round".
 - Phase: filled in by plan mode, for example P03. Empty for rejected and deferred items.
 - Status: open, planned, fixed, verified, deferred, or rejected. "fixed" is set by the build phase, "verified" by a test phase.
 - Origin: "review", or the phase that found it during the work, for example P04.
