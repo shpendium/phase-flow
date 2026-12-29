@@ -104,4 +104,4 @@ Compare the page with the record (`page.md`) and say the result in the first lin
 
 ## This skill
 
-**This skill is version 1.1, dated 26 December 2026.** `docs/guide.md` explains it to people and says how to change it. The scripts need Node 18 or later and nothing else.
+**This skill is version 1.1, dated 29 December 2026.** `docs/guide.md` explains it to people and says how to change it. The scripts need Node 18 or later and nothing else.
