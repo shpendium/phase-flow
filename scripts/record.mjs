@@ -13,9 +13,10 @@
 //   now "where the plan stands" [--next P04] [--waiting "text"]   rewrite Now
 //   log P03 finding "text"                 add one line to the log
 //   add D|Q|T|C "text"                     add a decision, question, task, or plan change with the next free number
+//   add H "what to open and what to expect"  add a check by hand on the live product, for after the release
 //   add F|I|R|K block.md                   add a finding or an owner check; the file starts with "### F-NEW · title" or "### K-NEW · P03 · title".
 //                                          A picture is named by the path where it lies now: it is copied to pictures/ under the check's number
-//   set F-007 "Decision" "approved"        change one field of a finding, phase, or check, or: set T-001 done · set C-001 approved
+//   set F-007 "Decision" "approved"        change one field of a finding, phase, or check, or: set T-001 done · set H-001 done · set C-001 approved
 //                                          several fields that belong together: set F-007 Decision approved Phase P03 Status planned
 //   set M-123 Handled "what was done"      say what became of a message of the owner
 //   set plan round 2                       change a value at the top of plan.md or findings.md
@@ -25,7 +26,7 @@
 //   replace P03 "old text" "new text"      correct a text in a phase, finding, check, question, task, or any other item, or in: now, facts, rules
 //   message M-123 "the words"              copy a message of the owner
 //   check                                  run the check and change nothing
-//   form F|I|R|K|Q|T|C|report              print an empty form to fill in; nothing is changed
+//   form F|I|R|K|Q|T|C|H|report            print an empty form to fill in; nothing is changed
 //   save "Plan: P03 completed" [--trailer "text"] [--push]
 //                                          delete the built page and commit the record and nothing else; --push also pushes the plan's branch
 //   keep <main folder>                     copy a record that git does not hold to the project's main folder, before a separate folder is removed
@@ -183,13 +184,18 @@ const DO = {
     // The commits of this phase on the plan's branch. What a merge brought in from the base branch is the work of others.
     const r = records(), line = P.fm.branch && git('rev-parse', '--verify', '--quiet', 'refs/heads/' + P.fm.branch) ? P.fm.branch : 'HEAD';
     const commits = r && p.baseCommit && p.baseCommit !== 'none' ? git('-C', r.root, 'log', '--first-parent', '--reverse', '--format=%h', `${p.baseCommit}..${line}`, '--', '.', ...(r.at ? [`:(exclude)${r.at}`] : [])) : null;
+    // The release itself is a merge on the base branch: the one that brought in this plan's branch, and nobody else's.
+    const inside = (a, b) => git('merge-base', '--is-ancestor', a, b) != null, base = P.fm.base && !/^none$/i.test(P.fm.base) ? P.fm.base : '';
+    const ref = closes && commits != null && base && ['refs/remotes/origin/' + base, 'refs/heads/' + base].find(x => git('rev-parse', '--verify', '--quiet', x) && inside(p.baseCommit, x));
+    const merge = ref ? (git('log', '--first-parent', '--merges', '--format=%h %P', `${p.baseCommit}..${ref}`) || '').split('\n').map(l => l.split(' ')).find(([, , side]) => side && inside(p.baseCommit, side) && inside(side, line)) : null;
+    const list = [...(commits || '').split('\n').filter(Boolean), ...(merge ? [merge[0]] : [])].filter((x, i, all) => all.indexOf(x) === i).join(', ') || 'none';
     const at = () => item('plan.md', id);
     const body = text('@' + report).split('\n').filter(l => l.trim() && !/^#/.test(l)), [from, to] = at(), s = file('plan.md').L.findIndex((l, n) => n > from && n < to && l === '#### Report');
     if (s < 0) stop(`${id} has no "#### Report".`);
     if (!body.some(l => /^- What changed:/i.test(l))) stop('The report starts with "- What changed:" and its lines.');
     file('plan.md').L.splice(s + 1, to - s - 1, '', ...body, '');
     put('plan.md', at(), 'Status', status); put('plan.md', at(), 'Finished', status === 'completed' ? today : '');
-    if (commits != null) put('plan.md', at(), 'Commits', commits.split('\n').filter(Boolean).join(', ') || 'none'); else done.push('The commits could not be read. Write them with: set ' + id + ' Commits "…".');
+    if (commits != null) put('plan.md', at(), 'Commits', list); else done.push('The commits could not be read. Write them with: set ' + id + ' Commits "…".');
     if (status === 'completed' && F) for (const c of P.coverage) {
       const f = F.findings.find(x => x.id === c.id); if (!f) continue;
       if (p.kind === 'build' && c.phase === id && f.status === 'planned') itemStatus(c.id, 'fixed');
@@ -203,7 +209,7 @@ const DO = {
     if (closes && F) top('findings.md', 'status', 'closed');
     nowText(flat(opt.now)); nowPart('Next', next); nowPart('Waiting for owner', flat(opt.waiting) || 'none');
     log(id, status === 'blocked' ? 'blocked' : 'done', flat(opt.log) || `${status[0].toUpperCase() + status.slice(1)}. ${flat(opt.waiting) ? 'Waits for: ' + flat(opt.waiting) + '. ' : ''}Next: ${next}.`);
-    done.push(`${id} is ${status}. Commits: ${commits ? commits.split('\n').join(', ') : 'none'}. Next: ${next}.`);
+    done.push(`${id} is ${status}. Commits: ${list}${closes && base && commits != null && !merge ? '. No merge into the base branch was found; after "git fetch" name it with: set ' + id + ' Commits "…"' : ''}. Next: ${next}.`);
   },
   gate([id, what]) {
     const p = phase(id); if (p.kind !== 'gate') stop(`${id} is not a gate.`); if (!what) stop('Say what the owner decided.'); what = bare(what);
@@ -227,13 +233,13 @@ const DO = {
   },
   log([who, kind, what]) { if (!KINDS.includes(kind)) stop(`The kinds are: ${KINDS.join(', ')}.`); if (!what) stop('Say what happened.'); log(who, kind, flat(what)); done.push('Logged.'); },
   add([letter, what]) {
-    const place = { D: 'Decisions', Q: 'Questions for the owner', T: 'Owner tasks', C: 'Plan changes' }[letter];
-    if (!/^[DQTCFIRK]$/.test(letter || '') || !what) stop('Usage: add D|Q|T|C "text", or add F|I|R|K block.md.');
+    const place = { D: 'Decisions', Q: 'Questions for the owner', T: 'Owner tasks', C: 'Plan changes', H: 'By-hand checks after release' }[letter];
+    if (!/^[DQTCHFIRK]$/.test(letter || '') || !what) stop('Usage: add D|Q|T|C|H "text", or add F|I|R|K block.md.');
     const id = nextId(letter);
     if (place) {
       const t = flat(what); if (letter === 'Q' && !/^P\d+ · .*Recommendation: .*Blocks: /.test(t)) stop('A question reads: P03 · the question · Recommendation: … · Blocks: …');
       if (letter === 'T' && !/Needed before: .*Claude can: /.test(t)) stop('A task reads: the task · Needed before: P05 · Claude can: …');
-      add(place, letter === 'T' ? `- [ ] ${id} · ${t}` : letter === 'Q' ? `- ${id} · ${t.replace(/( · Answer:.*)?$/, ' · Answer:')}` : letter === 'C' ? `- ${id} · ${today} · ${t.replace(/( · (pending|approved|rejected))?$/, (m, s, v) => ` · ${v || 'pending'}`)}` : `- ${id} · ${today} · ${/ · (decided|chosen) by /.test(t) ? t : t + ' · chosen by the session'}`);
+      add(place, /[TH]/.test(letter) ? `- [ ] ${id} · ${t}` : letter === 'Q' ? `- ${id} · ${t.replace(/( · Answer:.*)?$/, ' · Answer:')}` : letter === 'C' ? `- ${id} · ${today} · ${t.replace(/( · (pending|approved|rejected))?$/, (m, s, v) => ` · ${v || 'pending'}`)}` : `- ${id} · ${today} · ${/ · (decided|chosen) by /.test(t) ? t : t + ' · chosen by the session'}`);
     } else {
       let b = text('@' + what.replace(/^@/, '')); const name = letter === 'K' ? 'plan.md' : 'findings.md'; if (!b.startsWith(`### ${letter}-NEW ·`)) stop(`The file starts with "### ${letter}-NEW · …".`);
       // The number of a check is known only now, so its pictures get their names here.
@@ -277,7 +283,7 @@ const DO = {
   },
   set([id, key, value, ...more]) {
     if (id === 'plan' || id === 'findings') { top(id + '.md', key, flat(value)); done.push(`${id}.md: ${key} is ${flat(value)}.`); return; }
-    if (/^T-/.test(id || '')) { const { L } = file('plan.md'), i = L.findIndex(l => new RegExp(`^- \\[[ xX]\\] ${id} ·`).test(l)); if (i < 0 || !/^(done|open)$/.test(key)) stop('Usage: set T-001 done.'); L[i] = L[i].replace(/^- \[[ xX]\]/, key === 'done' ? '- [x]' : '- [ ]'); }
+    if (/^[TH]-/.test(id || '')) { const { L } = file('plan.md'), i = L.findIndex(l => new RegExp(`^- \\[[ xX]\\] ${id} ·`).test(l)); if (i < 0 || !/^(done|open)$/.test(key)) stop(`Usage: set ${id} done.`); L[i] = L[i].replace(/^- \[[ xX]\]/, key === 'done' ? '- [x]' : '- [ ]'); }
     else if (/^M-/.test(id || '')) { if (!/^handled$/i.test(key || '') || !value) stop('Usage: set M-123 Handled "what was done".'); const { L } = file('plan.md'), [a, b] = lineItem(id); L.splice(a, b - a, ...(L.slice(a, b).join('\n').replace(/ · Handled:[\s\S]*$/, '') + ' · Handled: ' + flat(value)).split('\n')); }
     else if (/^C-/.test(id || '')) { const { L } = file('plan.md'), i = L.findIndex(l => l.startsWith(`- ${id} ·`)); if (i < 0 || !/^(approved|rejected|pending)$/.test(key)) stop('Usage: set C-001 approved.'); let e = i; while (/^\s{2,}\S/.test(L[e + 1] || '')) e++; L[e] = L[e].replace(/ · (pending|approved|rejected)[^·]*$/, '') + ` · ${key}`; }
     else {
@@ -298,7 +304,7 @@ const OTHER = {
     if (/^[FIR]$/.test(kind || '')) console.log(cut(finds, new RegExp(`^### ${kind}-001 [\\s\\S]*?(?=^### |^<!--)`, 'm')).replace(`${kind}-001`, `${kind}-NEW`) + '\n\n' + cut(finds, /^FIELD RULES[\s\S]*?(?=^-->)/m));
     else if (kind === 'K') console.log(cut(plan, /^### K-001 [\s\S]*?(?=^## )/m).replace('K-001', 'K-NEW'));
     else if (kind === 'report') console.log(cut(plan, /(?<=^#### Report\n)[\s\S]*?(?=^### )/m).replace(/<!--[\s\S]*?-->\n*/g, ''));
-    else if (/^[QTC]$/.test(kind || '')) console.log(line(kind)); else stop('The forms are F, I, R, K, Q, T, C, and report.');
+    else if (/^[QTCH]$/.test(kind || '')) console.log(line(kind)); else stop('The forms are F, I, R, K, Q, T, C, H, and report.');
   },
   check() {
     const c = check(dir); if (c.fail.length) { console.log('THE CHECK FAILS:'); c.fail.forEach(l => console.log('  - ' + l)); } else console.log('The check passes.');

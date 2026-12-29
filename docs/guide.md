@@ -176,7 +176,7 @@ You are not asked about any of this. Each report says what was used and what it 
 - **One branch per plan.** The branch that is live changes only in the last phase or in a small fix, each time after your yes.
 - **One push per phase,** after the phase passed its check. So the automatic tests on GitHub (CI) and the previews of your host run once per phase, and not for every note in the record.
 - **A failed test run is repaired first,** before the next phase builds on it. When a project runs its tests twice for every push, the plan offers to change that.
-- **The question before the release** says what goes live, how it is undone, and what cannot be undone. Your yes also covers undoing it at once when the check of the live product fails. If you prefer to be asked first, say so.
+- **The question before the release** says what goes live, how it is undone, and what cannot be undone. You are asked once: when you say yes to that full question and nothing but the record changes before the release, the same yes counts. Your yes also covers undoing it at once when the check of the live product fails. If you prefer to be asked first, say so.
 - **Each phase can be taken back alone,** also after the release, because the branch is merged as a whole and never squashed.
 
 ### Several rounds

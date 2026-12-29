@@ -82,6 +82,8 @@ const parts = {
     const shot = path.join(r.base, 'shot.PNG'); fs.writeFileSync(shot, 'x'); const form = k => `### K-NEW · P06 · A colour\n\n- Where: Home\n- Before: none\n- After: none\n- Look for: It reads well.\n- Picture before: none\n- Picture after: ${k}\n- Decision: pending\n- Note:\n`;
     fs.writeFileSync(block, form(shot)); const seen = await r.rec('add', 'K', block), kid = (seen.out.match(/K-\d+/) || [''])[0]; fs.writeFileSync(block, form('nowhere.png')); const lost = await r.rec('add', 'K', block);
     ok('a picture is copied under the number of its check', seen.code === 0 && fs.existsSync(path.join(r.dir, 'pictures', kid + '-after.png')) && lost.code === 2, seen.out + lost.out);
+    const hand = await r.rec('add', 'H', 'Open the home page on a phone. Expect the new title.'), hid = (hand.out.match(/H-\d+/) || [''])[0], ticked = await r.rec('set', hid, 'done'), h = r.P().handChecks.find(x => x.id === hid);
+    ok('a check by hand is added and ticked by a command', hand.code === 0 && ticked.code === 0 && h && h.done && h.text === 'Open the home page on a phone. Expect the new title.', hand.out + ticked.out);
     ok('"check" changes nothing', /^The check passes/.test((await r.rec('check')).out));
     await r.rec('add', 'Q', 'P06 · Which number? · Recommendation: none · Blocks: P06'); const q = r.P().questions.at(-1).id, said = await r.rec('decide', q, 'The number is 1 · decided by the owner');
     ok('who decided is written once', said.code === 0 && /The number is 1 \(Q-\d+\) · decided by the owner$/m.test(plan()), said.out);
@@ -103,10 +105,15 @@ const parts = {
     ok('a plan is not closed while a check of the owner is open', early.code === 2 && early.out.includes('K-001'), early.out);
     const fin = await r.rec('finish', 'P08', 'completed', r.report, '--now', 'Released.'), commits = by(r.P().phases, 'P08').commits;
     ok('finishing the publish phase closes the plan', begun.code === 0 && fin.code === 0 && r.P().fm.status === 'published' && parseFindings(path.join(r.dir, 'findings.md')).fm.status === 'closed' && r.P().now.next === 'none', begun.out + fin.out);
+    const merged = await r.git('rev-parse', '--short', 'main'); ok('the publish phase names the merge of the release', commits.at(-1) === merged && commits.filter(c => c === merged).length === 1 && !/No merge/.test(fin.out), JSON.stringify([commits, merged]) + fin.out);
     ok('the publish phase does not list the commits of others', commits.includes(mine) && !others.some(c => commits.includes(c)), JSON.stringify([commits, others, mine]));
     const kept = await r.rec('save', 'Plan: closed [skip ci]'); await r.git('fetch', '-q'); await r.git('merge', '-q', '--no-ff', 'origin/main', '-m', 'Plan: closed [skip ci]');
     const last = (await r.git('diff', '--name-only', 'origin/main..HEAD')).split('\n'), pushed = await start('git', ['push', '-q', 'origin', 'HEAD:main'], r.at);
     ok('the closing record reaches the base branch alone and without a forced push', kept.code === 0 && last.length && last.every(f => f.startsWith('docs/plans/')) && pushed.code === 0 && (await r.git('log', '-1', '--format=%s', 'origin/main')) === 'Plan: closed [skip ci]', kept.out + last + pushed.out);
+    // The clean-up in the order of git.md, on a copy, because the round below goes on with this branch.
+    const copy = path.join(r.base, 'copy'), there = async (...a) => start('git', a, copy); await start('git', ['clone', '-q', far, copy], r.base); await r.git('push', '-q', 'origin', `${mine}:refs/heads/plan/x`); await there('fetch', '-q');
+    await there('switch', '-q', 'plan/x'); await there('merge', '-q', '--ff-only', 'origin/main'); await there('switch', '-q', 'main'); const refused = await there('branch', '-d', 'plan/x');
+    await there('push', '-q', 'origin', '--delete', 'plan/x'); await there('fetch', '-q', '--prune'); const gone = await there('branch', '-d', 'plan/x'); ok('the merged branch is deleted without force, on the remote first', refused.code !== 0 && gone.code === 0, refused.out + gone.out);
     // A second round on the same plan.
     const again = by(r.P().phases, 'P06') && fs.readFileSync(path.join(r.dir, 'plan.md'), 'utf8');
     const p6 = again.match(/^### P06 ·[\s\S]*?(?=^### P07 ·)/m)[0], p8 = again.match(/^### P08 ·[\s\S]*?(?=^## )/m)[0], fresh = p => p.replace(/^- Status: .*/m, '- Status: not started').replace(/^- (Base commit|Started|Finished|Commits):.*/gm, '- $1:').replace(/^#### Report\n[\s\S]*$/m, '#### Report\n\n- What changed:\n- Numbers:\n- Checks:\n- For you:\n- Details:\n- Next:\n\n').replace(/- \[x\]/g, '- [ ]').replace(/^- Findings: .*/m, '- Findings: none');
@@ -165,8 +172,8 @@ const parts = {
     fs.writeFileSync(file, JSON.stringify(Array.from({ length: 100 }, (_, i) => doc('X-' + i, { note: 'x' }, 1)))); ok('a list that was cut off is noticed', /limit 1000/.test((await r.tool('answers.mjs', r.dir, file)).out)); r.end();
   },
   async forms() {
-    const r = await repo(upTo('P05')), all = await Promise.all(['F', 'I', 'R', 'K', 'Q', 'T', 'C', 'report'].map(k => r.rec('form', k)));
-    ok('the forms hold every field of the templates', all.every(x => x.code === 0) && /^### F-NEW ·[\s\S]*- Severity:[\s\S]*\*\*Fix\.\*\*[\s\S]*Severity: critical =/.test(all[0].out) && /Mock-up/.test(all[1].out) && /Simpler alternative/.test(all[2].out) && /^### K-NEW ·[\s\S]*- Picture after:/.test(all[3].out) && /Recommendation:.*Blocks:/.test(all[4].out) && /Needed before:.*Claude can:/.test(all[5].out) && !/## /.test(all[7].out) && /^- What changed:/.test(all[7].out), all.map(x => x.out).join('\n----\n'));
+    const r = await repo(upTo('P05')), all = await Promise.all(['F', 'I', 'R', 'K', 'Q', 'T', 'C', 'report', 'H'].map(k => r.rec('form', k)));
+    ok('the forms hold every field of the templates', all.every(x => x.code === 0) && /^### F-NEW ·[\s\S]*- Severity:[\s\S]*\*\*Fix\.\*\*[\s\S]*Severity: critical =/.test(all[0].out) && /Mock-up/.test(all[1].out) && /Simpler alternative/.test(all[2].out) && /^### K-NEW ·[\s\S]*- Picture after:/.test(all[3].out) && /Recommendation:.*Blocks:/.test(all[4].out) && /Needed before:.*Claude can:/.test(all[5].out) && !/## /.test(all[7].out) && /^- What changed:/.test(all[7].out) && /^\{what to open/.test(all[8].out), all.map(x => x.out).join('\n----\n'));
     await r.tool('build.mjs', r.dir); const copy = await start(process.execPath, [path.join(r.at, 'docs/plans/.tools/record.mjs'), r.dir, 'form', 'F'], r.at); ok('the copy of the tools in the project prints them too', copy.code === 0 && copy.out === all[0].out, copy.out);
     const prompt = (await r.tool('build.mjs', r.dir, '--prompt', 'P06')).out; ok('a builder is told to hand over a long phase and to push nothing', /STATUS: handover/.test(prompt) && /Push nothing/.test(prompt) && !/--push/.test(prompt), prompt);
     r.edit(t => t.replace(/^## Decisions$/m, `## Decisions\n\n- D-900 · 2026-12-18 · In P01 ${'the wording of the label stays short and calm '.repeat(5)}end. · decided by the owner\n- D-901 · 2026-12-18 · All pages ${'keep the same calm wording everywhere '.repeat(5)}end. · decided by the owner`));

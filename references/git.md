@@ -20,7 +20,7 @@ Never stash, reset, or overwrite them.
 
 One branch per plan, `plan/<slug>`, cut from the up-to-date base branch when the review starts. The record and every phase are committed there. A later round of the same plan has a new branch, `plan/<slug>-round-2`, cut from the base branch after the earlier round was released; its name goes into `branch` in both files. A small fix has its own branch (`fix.md`).
 
-**The base branch is changed in two places only:** the publish phase and a small fix, each after the owner's yes in that session. Nothing else commits to it, merges into it, or pushes it.
+**The base branch is changed in two places only:** the publish phase and a small fix, each after the owner's yes (`publish.md`, step 8; `fix.md`). Nothing else commits to it, merges into it, or pushes it.
 
 ## The record in git
 
@@ -60,6 +60,7 @@ Once the release is live and checked, and `git branch --merged <base>` names the
 
 1. **When the record is on this computer only and the plan has a separate folder,** that folder holds the only copy. First run `record.mjs <plan folder> keep <main folder>`. It copies the record to the main folder and compares every file. Go on only when it says so.
 2. Look at `git status --ignored` in the separate folder. `git worktree remove` deletes ignored files without a word. Ask about anything that cannot be made again, such as an `.env` file.
-3. `git worktree remove` the separate folder, and delete the merged branch here and on the remote.
+3. `git worktree remove` the separate folder. In the folder that stays, bring the base branch up to date: `git switch <base>` and `git merge --ff-only origin/<base>`.
+4. Delete the merged branch **on the remote first,** then here: `git push origin --delete <branch>`, `git fetch --prune`, `git branch -d <branch>`. The other way round git refuses, because the remote copy lacks the closing record. A branch the platform has already deleted needs only the last two. Never use `-D`.
 
 Leave folder and branch when the release was declined, the live check failed, or the owner wants to keep them.
