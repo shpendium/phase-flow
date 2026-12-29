@@ -2,6 +2,7 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 
+# .claude-plugin stays in: Claude may fetch a marketplace as an archive, and would then not find it.
 # Left out of the release package: these files serve the repository, not the skill.
 .github export-ignore
 .gitattributes export-ignore

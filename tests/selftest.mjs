@@ -321,6 +321,13 @@ for (const f of ['assets/templates/findings.md', 'assets/templates/plan.md', 'as
 const guide = (read('docs/guide.md').match(/This guide describes version ([0-9.]*[0-9])/) || [])[1];
 ok('docs/guide.md names version ' + version, guide === version, 'found ' + guide);
 
+// 7. The repository is a plugin marketplace too. A plugin.json would turn a copy in ~/.claude/skills into a plugin and
+// rename its command, and a file left out of archives would not reach a Claude account.
+const market = JSON.parse(read('.claude-plugin/marketplace.json')), entry = market.plugins[0];
+ok('the marketplace offers the skill at the root of the repository', market.name === 'phase-flow' && market.owner.name && market.plugins.length === 1 && entry.name === 'phase-flow' && entry.source === './' && entry.strict === false && entry.skills.join() === './');
+ok('there is no plugin.json, so the command of an installed skill stays /phase-flow', !fs.existsSync(path.join(root, '.claude-plugin/plugin.json')) && !('version' in entry));
+ok('the marketplace file is part of an archive', !/^\.claude-plugin.*export-ignore/m.test(read('.gitattributes')));
+
 }
 
 console.log(problems.length ? `\n${problems.length} failed, ${passed} passed` : `\nAll ${passed} checks passed`);

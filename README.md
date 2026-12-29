@@ -56,11 +56,25 @@ The full description is in the [guide](docs/guide.md).
 
 ## Install
 
-The skill lives in the `.claude/skills/phase-flow` folder inside your user folder. Once it is there, it is available in every project on that computer.
+Choose one of three ways, and only one, so that no session finds two copies.
+
+### In your Claude account, with automatic updates
+
+On claude.ai or in the Claude app, open **Customize**, then **Plugins**, and choose **Add marketplace**. Enter `shpendium/phase-flow`, turn on **Sync automatically**, and install phase-flow from the list. New versions then arrive by themselves, and the plugin is also available in Claude Code.
+
+In Claude Code alone, without the account, one line does the same:
+
+```
+/plugin install phase-flow --marketplace shpendium/phase-flow
+```
+
+Installed this way, the command is `/phase-flow:phase-flow` instead of `/phase-flow`.
+
+The two ways below put the skill into the `.claude/skills/phase-flow` folder inside your user folder. It is then available in every project on that computer.
 
 ### With Git
 
-This is the simplest way, and it makes updating one command.
+Updating is one command.
 
 **Windows (PowerShell):**
 
@@ -98,6 +112,8 @@ Restart Claude Code, open a new conversation, and type `/skills`. The list must 
 In VS Code, press Ctrl+Shift+P, choose "Developer: Reload Window", and then open a new conversation. A conversation that was open before the install does not see the skill.
 
 ## Update
+
+**From your Claude account:** nothing to do with **Sync automatically**; otherwise choose **Check for updates** on the marketplace.
 
 **With Git:**
 
