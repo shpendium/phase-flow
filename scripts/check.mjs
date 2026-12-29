@@ -170,7 +170,7 @@ export function check(dir) {
 }
 
 // ---------- Result, when this file is run by itself ----------
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
+if (process.argv[1] && fs.realpathSync.native(process.argv[1]) === fs.realpathSync.native(fileURLToPath(import.meta.url))) {
   const dir = process.argv[2];
   if (!dir || !fs.existsSync(dir)) { console.error('Usage: node check.mjs <plan folder>'); process.exit(2); }
   const { fail, review, counts } = check(dir);

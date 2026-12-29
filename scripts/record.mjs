@@ -95,7 +95,8 @@ const phase = id => (P && P.phases.find(p => p.id === id)) || stop(`There is no 
 const nextId = letter => { const all = Object.keys({ plan: 1, findings: 1 }).map(n => path.join(dir, n + '.md')).concat(path.join(dir, 'log.md')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n'); return `${letter}-${String(Math.max(0, ...[...all.matchAll(new RegExp(`\\b${letter}-(\\d{3})\\b`, 'g'))].map(m => +m[1])) + 1).padStart(3, '0')}`; };
 const git = (...a) => { const r = spawnSync('git', a, { cwd: path.resolve(dir), encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
 // Where the plans live, as git names it: these files are the record and not the product.
-const records = () => { const root = git('rev-parse', '--show-toplevel'); return root ? { root, at: path.relative(fs.realpathSync(root), fs.realpathSync(path.dirname(path.resolve(dir)))).split(path.sep).join('/') } : null; };
+// "native" also resolves the short names of Windows, such as RUNNER~1, which git writes out in full.
+const records = () => { const root = git('rev-parse', '--show-toplevel'); return root ? { root, at: path.relative(fs.realpathSync.native(root), fs.realpathSync.native(path.dirname(path.resolve(dir)))).split(path.sep).join('/') } : null; };
 const otherChanges = () => { const r = records(); return !r ? [] : (git('-C', r.root, 'status', '--porcelain', '--', '.', ':(exclude).phase-flow', ...(r.at ? [`:(exclude)${r.at}`] : [])) || '').split('\n').map(l => l.trim().replace(/^\S+\s+/, '')).filter(Boolean); };
 function onBranch() {
   const want = P.fm.branch, is = git('branch', '--show-current');
@@ -332,7 +333,7 @@ const OTHER = {
   },
   keep([main]) {
     if (!main || !fs.existsSync(path.join(main, '.git'))) stop('Give the main folder of the project, the one that stays.');
-    const r = records(), from = path.dirname(path.resolve(dir)); if (!r) stop('There is no git here.'); if (fs.realpathSync(r.root) === fs.realpathSync(main)) stop('The record is already in that folder.');
+    const r = records(), from = path.dirname(path.resolve(dir)); if (!r) stop('There is no git here.'); if (fs.realpathSync.native(r.root) === fs.realpathSync.native(main)) stop('The record is already in that folder.');
     const to = path.join(path.resolve(main), r.at), names = [path.basename(path.resolve(dir)), '.gitignore', '.tools', 'fixes.md'].filter(n => fs.existsSync(path.join(from, n)));
     const list = (root, sub = '') => fs.readdirSync(path.join(root, sub), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? list(root, path.join(sub, e.name)) : [path.join(sub, e.name)]));
     const all = names.flatMap(n => (fs.statSync(path.join(from, n)).isDirectory() ? list(from, n) : [n])), equal = f => fs.existsSync(path.join(to, f)) && fs.readFileSync(path.join(to, f)).equals(fs.readFileSync(path.join(from, f)));
